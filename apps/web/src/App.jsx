@@ -41,6 +41,9 @@ import Sample15Page from './pages/Sample15Page.jsx';
 import Sample16Page from './pages/Sample16Page.jsx';
 import Sample17Page from './pages/Sample17Page.jsx';
 import ArchivePage from './pages/ArchivePage.jsx';
+import ToolsPage from './pages/ToolsPage.jsx';
+import InterviewCoachPage from './pages/InterviewCoachPage.jsx';
+import HookReelPage from './pages/HookReelPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import BookingModal from './components/BookingModal.jsx';
 import CustomCursor from './components/CustomCursor.jsx';
@@ -92,6 +95,9 @@ function RoutedContent() {
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                     <Route path="/terms-of-service" element={<TermsOfServicePage />} />
                     <Route path="/blog" element={<BlogPage />} />
+                    <Route path="/tools" element={<ToolsPage />} />
+                    <Route path="/tools/interview-coach" element={<InterviewCoachPage />} />
+                    <Route path="/tools/hookreel" element={<HookReelPage />} />
                     <Route path="/sample" element={<CatalogSamplePage />} />
                     <Route path="/sample-2" element={<Sample2Page />} />
                     <Route path="/sample-3" element={<Sample3Page />} />

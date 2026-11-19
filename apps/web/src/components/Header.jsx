@@ -93,6 +93,7 @@ const Header = () => {
     { name: 'The Playbook', path: '/about' },
     { name: 'Success Blueprints', path: '/portfolio' },
     { name: 'Blogs', path: '/blog' },
+    { name: 'Tools', path: '/tools' },
     { name: 'Careers', path: '/careers' },
   ];
 

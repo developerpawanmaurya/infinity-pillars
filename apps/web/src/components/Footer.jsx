@@ -97,6 +97,11 @@ const Footer = () => {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/tools" className="text-sm font-medium hover:text-muted-foreground transition-colors duration-200">
+                    Tools
+                  </Link>
+                </li>
+                <li>
                   <Link to="/referral" className="text-sm font-medium hover:text-muted-foreground transition-colors duration-200">
                     Refer & Earn 10%
                   </Link>

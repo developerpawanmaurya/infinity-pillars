@@ -59,3 +59,18 @@ export async function submitContactMessage(message) {
 
   return response.json();
 }
+
+export async function getInterviewAnswer(payload) {
+  const response = await fetch(`${API_BASE_URL}/tools/interview-answer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.error || 'Could not write an answer right now. Please try again.');
+  }
+
+  return body;
+}
