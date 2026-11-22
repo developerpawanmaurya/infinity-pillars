@@ -79,7 +79,7 @@ const schema = z.object({
 
 // Which AI service and model the coach is using right now (it can switch models on
 // its own when one is retired or overloaded). No key, no visitor data.
-router.get('/status', (_req, res) => res.json({ configured: aiConfigured, ...aiInfo() }));
+router.get('/status', async (_req, res) => res.json({ configured: aiConfigured, ...(await aiInfo()) }));
 
 router.post('/', async (req, res) => {
   if (!aiConfigured) return res.status(503).json({ error: 'The interview coach is not configured yet.' });
@@ -104,14 +104,32 @@ router.post('/', async (req, res) => {
     });
   }
 
+  // The host drops requests that send nothing for 60 seconds, and an AI reply can take
+  // longer. After 20 s of silence, start the response and send a space every 20 s
+  // (whitespace before JSON is still valid JSON). Once started, the status is 200, so
+  // errors then travel as {"error": ...} in the body; the page checks for that.
+  let beat;
+  const keepAlive = () => {
+    if (!res.headersSent) res.status(200).type('json').flushHeaders();
+    res.write(' ');
+    beat = setTimeout(keepAlive, 20_000);
+  };
+  beat = setTimeout(keepAlive, 20_000);
+  res.on('close', () => clearTimeout(beat));   // finished, or the visitor left
+  const reply = (status, body) => {
+    clearTimeout(beat);
+    if (res.headersSent) return res.end(JSON.stringify(body));
+    return res.status(status).json(body);
+  };
+
   try {
     const { text, truncated } = await complete(PROMPTS[d.task](d));
     const a = text.indexOf('{');
     const b = text.lastIndexOf('}');
     try {
-      return res.json(JSON.parse(text.slice(a, b + 1)));
+      return reply(200, JSON.parse(text.slice(a, b + 1)));
     } catch {
-      return res.status(502).json({
+      return reply(502, {
         error: truncated
           ? 'The reply was cut short. Try again, or shorten your inputs.'
           : 'Couldn’t read the reply. Please try again.',
@@ -119,16 +137,16 @@ router.post('/', async (req, res) => {
     }
   } catch (error) {
     if (error instanceof AiError && error.kind === 'rate_limited') {
-      return res.status(429).json({ error: 'The coach is busy right now. Wait a minute and try again.' });
+      return reply(429, { error: 'The coach is busy right now. Wait a minute and try again.' });
     }
     if (error instanceof AiError && error.kind === 'refused') {
-      return res.status(422).json({ error: 'The AI declined this request. Try rewording your inputs.' });
+      return reply(422, { error: 'The AI declined this request. Try rewording your inputs.' });
     }
     console.error('[interview-coach] AI request failed:', error);
     // Only the status code goes out, never the AI service's message: enough to tell
     // a bad key (400/401/403) from a wrong model name (404) without leaking details.
     const code = error instanceof AiError && error.status ? ` (AI service error ${error.status})` : '';
-    return res.status(502).json({ error: `Something went wrong. Please try again.${code}` });
+    return reply(502, { error: `Something went wrong. Please try again.${code}` });
   }
 });
 

@@ -88,7 +88,12 @@ async function candidates() {
   }
 }
 // Which service and model are in use (never the key), for the coach's status route.
-export const aiInfo = () => ({ provider: provider || null, model: aiConfigured ? activeModel : null });
+// `fallbacks` lists the models it would switch to, best first.
+export const aiInfo = async () => ({
+  provider: provider || null,
+  model: aiConfigured ? activeModel : null,
+  fallbacks: aiConfigured && provider !== 'anthropic' ? (await candidates()).slice(0, 8) : [],
+});
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const busy = (s) => s >= 500 || s === 408;

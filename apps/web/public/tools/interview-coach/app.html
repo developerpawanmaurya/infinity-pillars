@@ -190,7 +190,8 @@ async function ask(task,extra){
   try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({task},S.inp,extra||{}))})}
   catch(e){throw {message:'Couldn’t reach the coach. Check your connection and try again.'}}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw {message:j.error||'Something went wrong. Please try again.'};
+  // A slow reply starts as 200 to keep the connection open, so errors can also arrive as {error} with 200.
+  if(!r.ok||j.error)throw {message:j.error||'Something went wrong. Please try again.'};
   return j;
 }
 const errMsg=e=>(e&&e.message)||'Something went wrong. Please try again.';
