@@ -80,6 +80,7 @@ async function candidates() {
       ...newest(fast.filter((id) => /^gemini-[\d.]+-flash$/.test(id))),
       ...newest(fast.filter((id) => !/lite|nano/i.test(id))),
       ...newest(fast),
+      ...newest(general.filter((id) => !/preview|exp/i.test(id))),   // last resort: any other stable model
     ];
     listed = { at: Date.now(), ids: [...new Set(order)] };
     return listed.ids;
@@ -172,9 +173,10 @@ export async function complete(prompt) {
     res = await attempt(activeModel, 1);
     // 404 = the service doesn't offer this model (default names get retired); a 5xx
     // that outlasts the retry = it's overloaded. Unless AI_MODEL was set on purpose,
-    // try up to two other models the service lists, and keep the first that answers.
+    // try up to five other models the service lists (busy ones refuse within a second
+    // or two), and keep the first that answers.
     if ((res.status === 404 || busy(res.status)) && !process.env.AI_MODEL) {
-      for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 2)) {
+      for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 5)) {
         if (left() < 15_000) break;
         const r = await attempt(alt, 0);
         if (r.status === 404 || busy(r.status)) {
