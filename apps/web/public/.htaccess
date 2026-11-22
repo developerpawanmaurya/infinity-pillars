@@ -34,6 +34,13 @@
 
 	Header set Cache-Control "public, s-maxage=604800, max-age=0"
 
+	# Pages (every React route serves index.html) and small text files: keep
+	# them in the CDN for one minute only. A week here meant visitors got the
+	# previous index.html, and so the previous app, for days after a deploy.
+	<If "%{REQUEST_URI} !~ m#\.[a-z0-9]+$#i || %{REQUEST_URI} =~ m#\.(html|xml|txt)$#i">
+		Header set Cache-Control "public, s-maxage=60, max-age=0"
+	</If>
+
 	<If "%{REQUEST_URI} =~ m#^/assets/.*$#">
 		Header set Cache-Control "public, max-age=604800"
 	</If>
