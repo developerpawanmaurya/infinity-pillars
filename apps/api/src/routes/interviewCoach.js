@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { AiError, aiConfigured, complete } from '../ai.js';
+import { AiError, aiConfigured, aiInfo, complete } from '../ai.js';
 
 // Backs the Interview Coach tool (/tools/interview-coach). The prompts live
 // here, not in the browser: clients send only their resume/JD and pick a
@@ -76,6 +76,10 @@ const schema = z.object({
   answer: z.string().trim().max(6000).optional().default(''),
   paras: z.array(z.string().max(3000)).max(400).optional().default([]),
 });
+
+// Which AI service and model the coach is using right now (it can switch models on
+// its own when one is retired or overloaded). No key, no visitor data.
+router.get('/status', (_req, res) => res.json({ configured: aiConfigured, ...aiInfo() }));
 
 router.post('/', async (req, res) => {
   if (!aiConfigured) return res.status(503).json({ error: 'The interview coach is not configured yet.' });

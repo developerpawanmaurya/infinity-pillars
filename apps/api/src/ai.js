@@ -87,6 +87,9 @@ async function candidates() {
     return [];
   }
 }
+// Which service and model are in use (never the key), for the coach's status route.
+export const aiInfo = () => ({ provider: provider || null, model: aiConfigured ? activeModel : null });
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const busy = (s) => s >= 500 || s === 408;
 
