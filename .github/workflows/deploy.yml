@@ -79,6 +79,10 @@ jobs:
       - name: Install lftp
         run: sudo apt-get update && sudo apt-get install -y lftp
 
+      # --ignore-time makes mirror skip any file whose size hasn't changed. A
+      # new build's index.html is usually the same size as the last one (only
+      # the asset hash inside differs), so it was silently skipped and the site
+      # kept loading the old bundle. The `put` after the mirror always sends it.
       - name: Deploy build via lftp
         working-directory: dist/apps/web
         env:
@@ -93,6 +97,7 @@ jobs:
             set net:timeout 20;
             open -u $FTP_USER,$FTP_PASS $FTP_HOST;
             mirror --reverse --verbose --continue --ignore-time ./ ${WEB_DIR};
+            put -O ${WEB_DIR} index.html;
             bye
           "
 

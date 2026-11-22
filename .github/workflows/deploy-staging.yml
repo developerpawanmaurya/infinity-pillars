@@ -75,6 +75,7 @@ jobs:
             set net:timeout 20;
             open -u $FTP_USER,$FTP_PASS $FTP_HOST;
             mirror --reverse --verbose --continue --ignore-time ./ ${WEB_DIR};
+            put -O ${WEB_DIR} index.html;
             bye
           "
 
