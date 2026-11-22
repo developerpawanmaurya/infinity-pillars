@@ -124,25 +124,29 @@ export async function complete(prompt) {
     body: JSON.stringify({ model: m, messages: [{ role: 'user', content: prompt }], ...limit }),
     signal: AbortSignal.timeout(240_000),
   });
-  // A busy model (5xx, e.g. Gemini's "overloaded" 503) gets two quick retries.
+  // A busy model (5xx, e.g. Gemini's "overloaded" 503) gets one retry. Kept low on
+  // purpose: every retry counts against free-tier per-minute limits.
   const attempt = async (m, retries) => {
     let r = await send(m);
     for (let i = 0; i < retries && busy(r.status); i++) {
-      await wait(1500 * (i + 1));
+      await wait(2000);
       r = await send(m);
     }
     return r;
   };
   let res;
   try {
-    res = await attempt(activeModel, 2);
+    res = await attempt(activeModel, 1);
     // 404 = the service doesn't offer this model (default names get retired); a 5xx
-    // that outlasts the retries = it's overloaded. Unless AI_MODEL was set on purpose,
-    // try up to three other models the service lists, and keep the first that answers.
+    // that outlasts the retry = it's overloaded. Unless AI_MODEL was set on purpose,
+    // try up to two other models the service lists, and keep the first that answers.
     if ((res.status === 404 || busy(res.status)) && !process.env.AI_MODEL) {
-      for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 3)) {
-        const r = await attempt(alt, 1);
-        if (r.status === 404 || busy(r.status)) continue;
+      for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 2)) {
+        const r = await attempt(alt, 0);
+        if (r.status === 404 || busy(r.status)) {
+          if (res.status === 404) res = r;   // report "busy" rather than the first model's 404
+          continue;
+        }
         console.warn(`[ai] Model ${activeModel} answered ${res.status}; using ${alt} from now on. Set AI_MODEL to choose one yourself.`);
         activeModel = alt;
         res = r;
