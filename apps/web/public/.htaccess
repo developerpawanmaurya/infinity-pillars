@@ -18,6 +18,11 @@
 	# All other /blog/* paths → React SPA
 	RewriteRule ^blog/(.+)$ /index.html [L]
 
+	# /tools and /tools/interview-coach are React pages, but public/tools/ is a real
+	# folder (it holds the coach's standalone app.html), so Apache would redirect to
+	# the folder and answer 403. Same fix as /blog above.
+	RewriteRule ^tools(/interview-coach)?/?$ /index.html [L]
+
 	# Standard SPA fallback — handles /:category/:slug and all other React routes
 	RewriteCond %{REQUEST_FILENAME} !-f
 	RewriteCond %{REQUEST_FILENAME} !-d
