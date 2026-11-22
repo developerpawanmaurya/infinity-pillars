@@ -139,17 +139,29 @@ export async function complete(prompt) {
 
   // OpenAI's newer models reject max_tokens; everyone else still expects it.
   const limit = provider === 'openai' ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens };
-  const send = (m) => fetch(`${baseURL}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...auth },
-    body: JSON.stringify({ model: m, messages: [{ role: 'user', content: prompt }], ...limit }),
-    signal: AbortSignal.timeout(240_000),
-  });
+  // The whole call, retries and fallbacks included, gets about 100 s: past that the
+  // visitor is better off with a clear "try again" than a page that hangs.
+  const deadline = Date.now() + 100_000;
+  const left = () => deadline - Date.now();
+  const send = async (m) => {
+    try {
+      return await fetch(`${baseURL}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...auth },
+        body: JSON.stringify({ model: m, messages: [{ role: 'user', content: prompt }], ...limit }),
+        signal: AbortSignal.timeout(Math.max(1000, left())),
+      });
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      // No answer in time: report it like the service's own "timed out" status.
+      return new Response(JSON.stringify({ error: { message: `No reply from ${m} within the time limit.` } }), { status: 504 });
+    }
+  };
   // A busy model (5xx, e.g. Gemini's "overloaded" 503) gets one retry. Kept low on
   // purpose: every retry counts against free-tier per-minute limits.
   const attempt = async (m, retries) => {
     let r = await send(m);
-    for (let i = 0; i < retries && busy(r.status); i++) {
+    for (let i = 0; i < retries && busy(r.status) && left() > 15_000; i++) {
       await wait(2000);
       r = await send(m);
     }
@@ -163,6 +175,7 @@ export async function complete(prompt) {
     // try up to two other models the service lists, and keep the first that answers.
     if ((res.status === 404 || busy(res.status)) && !process.env.AI_MODEL) {
       for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 2)) {
+        if (left() < 15_000) break;
         const r = await attempt(alt, 0);
         if (r.status === 404 || busy(r.status)) {
           if (res.status === 404) res = r;   // report "busy" rather than the first model's 404

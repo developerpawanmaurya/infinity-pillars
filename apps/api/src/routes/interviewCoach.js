@@ -142,6 +142,9 @@ router.post('/', async (req, res) => {
     if (error instanceof AiError && error.kind === 'refused') {
       return reply(422, { error: 'The AI declined this request. Try rewording your inputs.' });
     }
+    if (error instanceof AiError && error.status === 504) {
+      return reply(504, { error: 'The AI service is slow right now and didn’t answer in time. Please try again in a few minutes.' });
+    }
     console.error('[interview-coach] AI request failed:', error);
     // Only the status code goes out, never the AI service's message: enough to tell
     // a bad key (400/401/403) from a wrong model name (404) without leaking details.
