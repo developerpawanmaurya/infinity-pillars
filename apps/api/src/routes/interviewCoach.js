@@ -121,7 +121,10 @@ router.post('/', async (req, res) => {
       return res.status(422).json({ error: 'The AI declined this request. Try rewording your inputs.' });
     }
     console.error('[interview-coach] AI request failed:', error);
-    return res.status(502).json({ error: 'Something went wrong. Please try again.' });
+    // Only the status code goes out, never the AI service's message: enough to tell
+    // a bad key (400/401/403) from a wrong model name (404) without leaking details.
+    const code = error instanceof AiError && error.status ? ` (AI service error ${error.status})` : '';
+    return res.status(502).json({ error: `Something went wrong. Please try again.${code}` });
   }
 });
 

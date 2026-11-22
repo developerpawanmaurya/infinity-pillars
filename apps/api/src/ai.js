@@ -50,9 +50,10 @@ else if (!aiConfigured) {
 } else console.log(`[ai] Using ${provider} (${model}).`);
 
 export class AiError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, status = 0) {
     super(message);
     this.kind = kind; // 'rate_limited' | 'refused' | 'failed'
+    this.status = status; // the AI service's HTTP status, when it answered
   }
 }
 
@@ -80,7 +81,7 @@ export async function complete(prompt) {
     } catch (error) {
       if (error instanceof AiError) throw error;
       if (error instanceof Anthropic.RateLimitError) throw new AiError('rate_limited', error.message);
-      throw new AiError('failed', error.message);
+      throw new AiError('failed', error.message, error.status || 0);
     }
   }
 
@@ -98,7 +99,7 @@ export async function complete(prompt) {
     throw new AiError('failed', error.message);
   }
   if (res.status === 429) throw new AiError('rate_limited', await res.text());
-  if (!res.ok) throw new AiError('failed', `${res.status} ${await res.text()}`);
+  if (!res.ok) throw new AiError('failed', `${res.status} ${await res.text()}`, res.status);
   const data = await res.json();
   const choice = data.choices?.[0];
   const content = choice?.message?.content;
