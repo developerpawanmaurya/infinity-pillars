@@ -88,11 +88,24 @@ async function candidates() {
   }
 }
 // Which service and model are in use (never the key), for the coach's status route.
-// `fallbacks` lists the models it would switch to, best first.
+// `fallbacks` lists the models it would switch to, best first; `lastError` is the AI
+// service's own explanation of the most recent failure, so the owner can see why
+// without server logs. Anything key-like is masked first.
+let lastError = null;
+const shortMessage = (body) => {
+  let msg = body;
+  try {
+    const j = JSON.parse(body);
+    const e = Array.isArray(j) ? j[0]?.error : j.error;
+    msg = (typeof e === 'string' ? e : e?.message) || body;
+  } catch { /* not JSON: use the raw text */ }
+  return String(msg).replace(/[A-Za-z0-9_\-]{24,}/g, '[hidden]').replace(/\s+/g, ' ').trim().slice(0, 300);
+};
 export const aiInfo = async () => ({
   provider: provider || null,
   model: aiConfigured ? activeModel : null,
   fallbacks: aiConfigured && provider !== 'anthropic' ? (await candidates()).slice(0, 8) : [],
+  lastError,
 });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -164,8 +177,12 @@ export async function complete(prompt) {
   } catch (error) {
     throw new AiError('failed', error.message);
   }
-  if (res.status === 429) throw new AiError('rate_limited', await res.text());
-  if (!res.ok) throw new AiError('failed', `${res.status} ${await res.text()}`, res.status);
+  if (!res.ok) {
+    const body = await res.text();
+    lastError = { at: new Date().toISOString(), model: activeModel, status: res.status, message: shortMessage(body) };
+    if (res.status === 429) throw new AiError('rate_limited', body, 429);
+    throw new AiError('failed', `${res.status} ${body}`, res.status);
+  }
   const data = await res.json();
   const choice = data.choices?.[0];
   const content = choice?.message?.content;
