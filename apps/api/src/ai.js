@@ -59,6 +59,27 @@ export class AiError extends Error {
 
 const anthropic = aiConfigured && provider === 'anthropic' ? new Anthropic({ apiKey: key }) : null;
 
+const auth = key ? { Authorization: `Bearer ${key}` } : {};
+let activeModel = model;
+
+// The newest general-purpose model the service lists, preferring Gemini's plain
+// "gemini-<version>-flash" (fast, cheap, good at JSON), then any non-specialist model.
+async function pickModel() {
+  try {
+    const res = await fetch(`${baseURL}/models`, { headers: auth, signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) return '';
+    const ids = ((await res.json()).data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter(Boolean);
+    const ver = (id) => Number((id.match(/(\d+(?:\.\d+)?)/) || [])[1] || 0);
+    const newest = (list) => list.sort((a, b) => ver(b) - ver(a))[0] || '';
+    const general = ids.filter((id) => !/embed|image|tts|audio|live|vision|transcribe|whisper|dall|moderation|search|realtime|guard/i.test(id));
+    return newest(general.filter((id) => /^gemini-[\d.]+-flash$/.test(id)))
+      || newest(general.filter((id) => /flash|mini/i.test(id) && !/lite|nano/i.test(id)))
+      || general[0] || '';
+  } catch {
+    return '';
+  }
+}
+
 // Returns { text, truncated }.
 export async function complete(prompt) {
   if (!aiConfigured) throw new AiError('failed', 'AI is not configured');
@@ -87,14 +108,25 @@ export async function complete(prompt) {
 
   // OpenAI's newer models reject max_tokens; everyone else still expects it.
   const limit = provider === 'openai' ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens };
+  const send = (m) => fetch(`${baseURL}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...auth },
+    body: JSON.stringify({ model: m, messages: [{ role: 'user', content: prompt }], ...limit }),
+    signal: AbortSignal.timeout(240_000),
+  });
   let res;
   try {
-    res = await fetch(`${baseURL}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], ...limit }),
-      signal: AbortSignal.timeout(240_000),
-    });
+    res = await send(activeModel);
+    // 404 = the service doesn't offer this model (default names get retired). Unless
+    // AI_MODEL was set on purpose, switch to one the service does list, once.
+    if (res.status === 404 && !process.env.AI_MODEL) {
+      const alt = await pickModel();
+      if (alt && alt !== activeModel) {
+        console.warn(`[ai] Model ${activeModel} not found; switching to ${alt}. Set AI_MODEL to choose one yourself.`);
+        activeModel = alt;
+        res = await send(alt);
+      }
+    }
   } catch (error) {
     throw new AiError('failed', error.message);
   }
