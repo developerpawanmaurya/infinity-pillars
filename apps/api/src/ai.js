@@ -62,23 +62,33 @@ const anthropic = aiConfigured && provider === 'anthropic' ? new Anthropic({ api
 const auth = key ? { Authorization: `Bearer ${key}` } : {};
 let activeModel = model;
 
-// The newest general-purpose model the service lists, preferring Gemini's plain
-// "gemini-<version>-flash" (fast, cheap, good at JSON), then any non-specialist model.
-async function pickModel() {
+// Other models the service lists, best first: Gemini's plain "gemini-<version>-flash"
+// (fast, cheap, good at JSON), then other flash/mini models, then their lite/nano
+// versions. Specialist models (images, speech, embeddings...) are left out.
+let listed = { at: 0, ids: [] };
+async function candidates() {
+  if (Date.now() - listed.at < 3600_000) return listed.ids;
   try {
     const res = await fetch(`${baseURL}/models`, { headers: auth, signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) return '';
+    if (!res.ok) return [];
     const ids = ((await res.json()).data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter(Boolean);
     const ver = (id) => Number((id.match(/(\d+(?:\.\d+)?)/) || [])[1] || 0);
-    const newest = (list) => list.sort((a, b) => ver(b) - ver(a))[0] || '';
-    const general = ids.filter((id) => !/embed|image|tts|audio|live|vision|transcribe|whisper|dall|moderation|search|realtime|guard/i.test(id));
-    return newest(general.filter((id) => /^gemini-[\d.]+-flash$/.test(id)))
-      || newest(general.filter((id) => /flash|mini/i.test(id) && !/lite|nano/i.test(id)))
-      || general[0] || '';
+    const newest = (list) => [...list].sort((a, b) => ver(b) - ver(a));
+    const general = ids.filter((id) => !/embed|image|tts|audio|live|vision|transcribe|whisper|dall|moderation|search|realtime|guard|computer|robotics/i.test(id));
+    const fast = general.filter((id) => /flash|mini/i.test(id));
+    const order = [
+      ...newest(fast.filter((id) => /^gemini-[\d.]+-flash$/.test(id))),
+      ...newest(fast.filter((id) => !/lite|nano/i.test(id))),
+      ...newest(fast),
+    ];
+    listed = { at: Date.now(), ids: [...new Set(order)] };
+    return listed.ids;
   } catch {
-    return '';
+    return [];
   }
 }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const busy = (s) => s >= 500 || s === 408;
 
 // Returns { text, truncated }.
 export async function complete(prompt) {
@@ -114,17 +124,29 @@ export async function complete(prompt) {
     body: JSON.stringify({ model: m, messages: [{ role: 'user', content: prompt }], ...limit }),
     signal: AbortSignal.timeout(240_000),
   });
+  // A busy model (5xx, e.g. Gemini's "overloaded" 503) gets two quick retries.
+  const attempt = async (m, retries) => {
+    let r = await send(m);
+    for (let i = 0; i < retries && busy(r.status); i++) {
+      await wait(1500 * (i + 1));
+      r = await send(m);
+    }
+    return r;
+  };
   let res;
   try {
-    res = await send(activeModel);
-    // 404 = the service doesn't offer this model (default names get retired). Unless
-    // AI_MODEL was set on purpose, switch to one the service does list, once.
-    if (res.status === 404 && !process.env.AI_MODEL) {
-      const alt = await pickModel();
-      if (alt && alt !== activeModel) {
-        console.warn(`[ai] Model ${activeModel} not found; switching to ${alt}. Set AI_MODEL to choose one yourself.`);
+    res = await attempt(activeModel, 2);
+    // 404 = the service doesn't offer this model (default names get retired); a 5xx
+    // that outlasts the retries = it's overloaded. Unless AI_MODEL was set on purpose,
+    // try up to three other models the service lists, and keep the first that answers.
+    if ((res.status === 404 || busy(res.status)) && !process.env.AI_MODEL) {
+      for (const alt of (await candidates()).filter((m) => m !== activeModel).slice(0, 3)) {
+        const r = await attempt(alt, 1);
+        if (r.status === 404 || busy(r.status)) continue;
+        console.warn(`[ai] Model ${activeModel} answered ${res.status}; using ${alt} from now on. Set AI_MODEL to choose one yourself.`);
         activeModel = alt;
-        res = await send(alt);
+        res = r;
+        break;
       }
     }
   } catch (error) {
