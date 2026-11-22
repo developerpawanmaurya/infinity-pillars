@@ -55,11 +55,15 @@ const PROMPTS = {
   analyze: (d) => `You are an expert interview coach. Analyse how this candidate fits this job and build their prep sheet.\n${ctxOf(d)}\n${RULES}\nJSON shape:\n{"role_title":"","company":"(from JD or empty)","match_score":0-100 integer (honest),"verdict":"one or two sentences: overall fit and the main thing to prove in the interview","matches":[{"requirement":"JD requirement","evidence":"concrete resume evidence"}] (5-8),"gaps":[{"requirement":"","severity":"high|medium|low","how_to_address":"what to say in the interview"}] (2-6),"keywords":["JD terms to use naturally"] (8-14),"probe_points":["things in the resume an interviewer may probe, e.g. short tenure, career switch, vague claims"] (2-5),"pitch":"A 60-75 second first-person 'Tell me about yourself' tailored to this role","stories":[{"title":"","situation":"","task":"","action":"","result":"","use_for":["question themes this story answers"]}] (3-4, STAR, from resume),"ask_them":["sharp questions the candidate should ask the interviewer"] (5)}`,
   questions: (d) => `You are an experienced hiring manager for this role. Predict the questions this candidate is most likely to be asked and coach them with full answers.\n${ctxOf(d)}\n${RULES}\nWrite ${d.n} questions. Focus: ${FOCUS[d.focus]}${d.avoid.length ? `\nDo NOT repeat or rephrase any of these existing questions:\n- ${d.avoid.join('\n- ')}` : ''}\nJSON shape:\n${QSHAPE}`,
   answer: (d) => `You are an interview coach. Write the answer this candidate should give.\n${ctxOf(d)}\nQuestion (${d.category || 'General'}): "${d.question}"\n${RULES}\nJSON shape: {"answer":"${ANS}"}`,
+  // The browser sends the resume's paragraphs exactly as they sit in the Word
+  // file, and writes these find/replace edits back into it, so each edit has to
+  // match the original text exactly and stay inside one paragraph.
+  tailor: (d) => `You are an expert resume writer. Tailor this candidate's resume to the job by editing the wording of its existing text. The resume is given as numbered paragraphs, exactly as they appear in their Word file.\n<paragraphs>\n${d.paras.map((t, i) => `[${i}] ${t}`).join('\n')}\n</paragraphs>\n<job_description>\n${d.jd}\n</job_description>${d.company ? `\nCompany: ${d.company}.` : ''}\nRules:\n- Keep every fact true. Never add or change employers, job titles, dates, degrees, schools, numbers, metrics, tools or achievements that are not already in the resume.\n- You may reword and tighten bullets toward this job, lead with what this job cares about, rewrite the summary or objective, use the job description's terms where the resume already shows that skill, and reorder comma-separated skill lists so the most relevant come first.\n- Do not touch the name, contact details or section headings.\n- Keep each edited piece about the same length (within ~20%) so the layout and page count stay the same.\n- Each edit replaces one exact piece of text inside one paragraph. "find" must be copied character for character from that paragraph and must not contain a tab or line break. Prefer replacing a whole bullet or sentence. Never return two edits whose "find" overlaps.\n- Make the 6-20 edits that matter most for this job.\n- Improvements that would need facts the resume lacks go in "suggestions", not in edits.\nReply with a single JSON object and nothing else.\nJSON shape:\n{"summary":"one or two sentences: what you changed and why","edits":[{"p":paragraph number,"find":"exact text from that paragraph","replace":"new text","why":"short reason tied to the job"}],"suggestions":["things worth adding that need the candidate's own facts"] (0-5)}`,
   feedback: (d) => `You are a tough but fair interviewer and coach for this role.\n${ctxOf(d)}\nThe question asked: "${d.question}" (${d.category || 'General'})\nThe candidate answered:\n"""${d.answer}"""\nEvaluate the answer against what a strong hire would say for THIS job. ${RULES}\nJSON shape:\n{"score":1-10 integer,"summary":"one sentence verdict","worked":["specific strengths"] (1-3),"improve":["specific fixes"] (2-4),"stronger":"a rewritten stronger answer in first person, ~120-180 words, using only resume facts plus the candidate's own answer","follow_up":"a natural follow-up question the interviewer would ask next, or empty string"}`,
 };
 
 const schema = z.object({
-  task: z.enum(['analyze', 'questions', 'answer', 'feedback']),
+  task: z.enum(['analyze', 'questions', 'answer', 'feedback', 'tailor']),
   resume: z.string().trim().min(150).max(16000),
   jd: z.string().trim().min(150).max(12000),
   stage: z.string().trim().max(60).default('Mixed / not sure'),
@@ -70,6 +74,7 @@ const schema = z.object({
   question: z.string().trim().max(600).optional().default(''),
   category: z.string().trim().max(40).optional().default(''),
   answer: z.string().trim().max(6000).optional().default(''),
+  paras: z.array(z.string().max(3000)).max(400).optional().default([]),
 });
 
 router.post('/', async (req, res) => {
@@ -80,6 +85,11 @@ router.post('/', async (req, res) => {
   const d = parsed.data;
   if ((d.task === 'answer' || d.task === 'feedback') && !d.question) return res.status(400).json({ error: 'Missing question.' });
   if (d.task === 'feedback' && d.answer.length < 20) return res.status(400).json({ error: 'Write a fuller answer first.' });
+  if (d.task === 'tailor') {
+    const size = d.paras.reduce((n, t) => n + t.length, 0);
+    if (size < 150) return res.status(400).json({ error: 'Couldn’t find enough text in that Word file.' });
+    if (size > 20000) return res.status(400).json({ error: 'That resume is too long to tailor. Try a shorter version (about 4 pages or less).' });
+  }
 
   const limited = allow(req.ip);
   if (limited) {

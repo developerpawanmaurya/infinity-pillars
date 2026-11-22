@@ -20,18 +20,34 @@ const DEFAULT_MODELS = {
   gemini: 'gemini-2.5-flash',
 };
 
-const provider = (process.env.AI_PROVIDER || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : '')).toLowerCase();
-const key = process.env.AI_KEY || (provider === 'anthropic' ? process.env.ANTHROPIC_API_KEY : '');
-const model = process.env.AI_MODEL || DEFAULT_MODELS[provider] || '';
+// Each service's usual key name works too, so a key saved as e.g. GEMINI_API_KEY is
+// picked up without AI_PROVIDER/AI_KEY. The first one set, in this order, wins.
+const KEY_NAMES = {
+  gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
+  openai: ['OPENAI_API_KEY'],
+  anthropic: ['ANTHROPIC_API_KEY'],
+  groq: ['GROQ_API_KEY'],
+  xai: ['XAI_API_KEY'],
+  openrouter: ['OPENROUTER_API_KEY'],
+};
+const keyFor = (p) => (KEY_NAMES[p] || []).map((n) => process.env[n]).find(Boolean) || '';
+const DEFAULT_MODELS_BY_KEY = { openai: 'gpt-5-mini', groq: 'llama-3.3-70b-versatile', xai: 'grok-4', openrouter: 'openrouter/auto' };
+
+const ALIASES = { google: 'gemini', claude: 'anthropic', chatgpt: 'openai', grok: 'xai' };
+const named = (process.env.AI_PROVIDER || '').trim().toLowerCase();
+const provider = ALIASES[named] || named || Object.keys(KEY_NAMES).find((p) => keyFor(p)) || '';
+const key = (process.env.AI_KEY || keyFor(provider)).trim();
+const model = (process.env.AI_MODEL || DEFAULT_MODELS[provider] || DEFAULT_MODELS_BY_KEY[provider] || '').trim();
 const baseURL = (process.env.AI_BASE_URL || BASE_URLS[provider] || '').replace(/\/$/, '');
 const maxTokens = Number(process.env.AI_MAX_TOKENS || 16000);
 
 export const aiConfigured = Boolean(
   provider && model && (provider === 'anthropic' ? key : baseURL && (key || provider === 'ollama'))
 );
-if (provider && !aiConfigured) {
+if (!provider) console.warn('[ai] No AI key set (AI_PROVIDER + AI_KEY, or e.g. GEMINI_API_KEY); AI tools are off.');
+else if (!aiConfigured) {
   console.warn(`[ai] AI_PROVIDER=${provider} is missing ${!model ? 'AI_MODEL' : !baseURL ? 'AI_BASE_URL' : 'AI_KEY'}; AI tools are off.`);
-}
+} else console.log(`[ai] Using ${provider} (${model}).`);
 
 export class AiError extends Error {
   constructor(kind, message) {

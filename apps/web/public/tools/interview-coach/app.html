@@ -97,6 +97,12 @@ details.peek{margin-top:14px}details.peek>summary{cursor:pointer;font-weight:600
 .step.run i{border-right-color:transparent;animation:sp .8s linear infinite}.step.ok i{background:var(--field);border-color:var(--field)}.step.err{color:var(--err)}
 @keyframes sp{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* tailored resume */
+.edit label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.edit input{width:18px;height:18px;margin-top:3px;accent-color:#AFEA00}
+.edit .was{display:block;text-decoration:line-through;color:var(--mut);font-size:15px}
+.edit .now{display:block;font-weight:500;margin:4px 0}
+.edit.off .now{color:var(--mut);font-weight:400}
 .note{color:var(--mut);font-size:13px;padding-top:8px;padding-bottom:24px}
 @media(max-width:860px){.stage,.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.grid2,.top{grid-template-columns:minmax(0,1fr)}.opts{grid-template-columns:minmax(0,1fr)}textarea{min-height:200px}}
@@ -139,7 +145,7 @@ details.peek{margin-top:14px}details.peek>summary{cursor:pointer;font-weight:600
     <div class="score"><span class="small" style="color:inherit;font-weight:600">Match score</span><div class="big" id="scoreN">–<small>/100</small></div><div class="meter"><i id="scoreBar" style="width:0"></i></div></div>
     <div class="sum"><h2 id="roleT">Your prep kit</h2><p id="verdict" style="margin:0"></p><div class="kv" id="kv"></div></div>
   </div>
-  <nav class="tabs" id="tabs"><a href="#fit" data-t="fit">Fit report</a><a href="#questions" data-t="questions">Likely questions</a><a href="#mock" data-t="mock">Mock interview</a><a href="#sheet" data-t="sheet">Cheat sheet</a></nav>
+  <nav class="tabs" id="tabs"><a href="#fit" data-t="fit">Fit report</a><a href="#questions" data-t="questions">Likely questions</a><a href="#mock" data-t="mock">Mock interview</a><a href="#sheet" data-t="sheet">Cheat sheet</a><a href="#tailor" data-t="tailor">Tailored resume</a></nav>
 
   <section class="tab" id="t-fit"></section>
   <section class="tab" id="t-questions"></section>
@@ -159,6 +165,7 @@ details.peek{margin-top:14px}details.peek>summary{cursor:pointer;font-weight:600
     </div>
   </section>
   <section class="tab" id="t-sheet"></section>
+  <section class="tab" id="t-tailor"></section>
   <p class="msg" id="msg2"></p>
 </div></div>
 </main>
@@ -210,6 +217,7 @@ async function readFile(f){
 }
 async function takeFile(f,id){
   if(!f)return;setMsg('Reading '+f.name+'…');
+  if(id==='resume'&&/\.docx$/i.test(f.name))keepDocx(f);   // also kept as-is for the tailored resume
   try{const t=await readFile(f);if(t.length<40)throw {message:'Couldn’t find text in that file (a scanned PDF?). Paste the text instead.'};$('#'+id).value=t;count();setMsg('')}catch(e){setMsg(errMsg(e))}
 }
 $$('[data-file]').forEach(i=>i.addEventListener('change',()=>{takeFile(i.files[0],i.dataset.file);i.value=''}));
@@ -230,6 +238,7 @@ async function build(){
   setMsg('');$('#go').disabled=true;$('#loading').classList.remove('hid');step('stA','run');step('stB','run');
   S.inp={resume:resume.slice(0,16000),jd:jd.slice(0,12000),stage,company:co.slice(0,120)};
   store.set('built',S.inp);
+  T.res=null;store.set('tailor',null);   // edits were for the previous job description
   const [a,b]=await Promise.allSettled([
     ask('analyze').then(k=>{S.kit=k;store.set('kit',k);step('stA','ok')},e=>{step('stA','err');throw e}),
     Promise.allSettled([ask('questions',{focus:'core1',n:8}),ask('questions',{focus:'core2',n:8})]).then(rs=>{
@@ -252,7 +261,7 @@ $('#go').addEventListener('click',build);
 function showResults(h){
   $('#setup').classList.add('hid');$('#results').classList.remove('hid');
   arr(S.qs).forEach(q=>delete q._w);
-  renderTop();renderFit();renderQs();renderSheet();buildSets();mockNext(true);
+  renderTop();renderFit();renderQs();renderSheet();renderTailor();buildSets();mockNext(true);
   if(h&&location.hash!==h)location.hash=h;else route();
   toTop();
 }
@@ -333,6 +342,145 @@ function renderSheet(){
   <h2 style="margin-top:32px">Questions to ask them</h2><ul class="list">${arr(k.ask_them).map(q=>`<li class="item">${esc(q)}</li>`).join('')}</ul>`;
   $('#copySheet').addEventListener('click',e=>{navigator.clipboard.writeText(sheetText()).then(()=>{e.target.textContent='Copied'},()=>{e.target.textContent='Copy blocked: select the text instead'})});
 }
+
+/* ---------- tailored resume: Word file in, the same Word file out ---------- */
+// The .docx never leaves the browser. Only its paragraph text goes to the API, and the
+// edits that come back are written into the original word/document.xml run by run, so
+// fonts, bullets, spacing and layout stay exactly as the candidate made them.
+const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',MC='http://schemas.openxmlformats.org/markup-compatibility/2006';
+const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const T={file:null,res:null,busy:false,msg:''};
+const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const nums=s=>String(s).match(/\d+(?:[.,]\d+)*/g)||[];
+async function keepDocx(f){
+  const buf=await f.arrayBuffer();T.file={name:f.name,buf};T.res=null;T.msg='';store.set('tailor',null);
+  if(buf.byteLength<1.5e6)store.set('docx',{name:f.name,b64:b64(buf)});else store.set('docx',null);
+}
+// The text pieces of one paragraph in order: w:t holds text; tabs and line breaks are
+// kept as placeholders so an edit can't run across them. Text boxes are paragraphs of
+// their own, and w:pPr/w:rPr hold settings (tab stops), not text.
+function segsOf(p){
+  const out=[];
+  const walk=n=>{for(const c of n.childNodes){
+    if(c.nodeType!==1)continue;
+    if(c.namespaceURI===W){const k=c.localName;
+      if(k==='p'||k==='pPr'||k==='rPr'||k==='delText'||k==='instrText')continue;
+      if(k==='t'){out.push({node:c,text:c.textContent});continue}
+      if(k==='tab'||k==='br'||k==='cr'){out.push({text:k==='tab'?'\t':'\n'});continue}}
+    walk(c)}};
+  walk(p);return out;
+}
+const inFallback=n=>{for(let a=n.parentNode;a;a=a.parentNode)if(a.namespaceURI===MC&&a.localName==='Fallback')return true;return false};
+async function openDocx(){
+  if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  let zip;try{zip=await JSZip.loadAsync(T.file.buf)}catch(e){throw {message:'That isn’t a Word .docx file. In Word or Google Docs use File → Save as / Download → .docx.'}}
+  const f=zip.file('word/document.xml');if(!f)throw {message:'That isn’t a Word .docx file.'};
+  const doc=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw {message:'Couldn’t read that Word file.'};
+  const all=[...doc.getElementsByTagNameNS(W,'p')].map(p=>{const segs=segsOf(p);return {segs,text:segs.map(s=>s.text).join(''),fb:inFallback(p)}});
+  // Word saves text boxes twice (new format + an old "Fallback" copy). Edit the main one
+  // and mirror each edit into its fallback twin so both versions say the same thing.
+  const main=all.filter(x=>!x.fb&&x.text.trim()),fb=all.filter(x=>x.fb);
+  for(const x of main){const t=fb.find(y=>!y.used&&y.text===x.text);if(t){t.used=1;x.twin=t}}
+  return {zip,doc,main};
+}
+// Replace `find` inside one paragraph, touching only the runs it covers: the first run
+// gets the new text, later covered runs are emptied, everything else is untouched.
+function applyEdit(x,find,rep){
+  let i=x.text.indexOf(find);if(!find||i<0)return false;
+  // Shrink the edit to the words that actually change, so a bold or italic word the
+  // sentence keeps stays in its own run with its formatting.
+  let a0=0;while(a0<find.length&&a0<rep.length&&find[a0]===rep[a0])a0++;
+  while(a0>0&&/\S/.test(find[a0-1]))a0--;
+  let z=0;while(z<find.length-a0&&z<rep.length-a0&&find[find.length-1-z]===rep[rep.length-1-z])z++;
+  while(z>0&&/\S/.test(find[find.length-z]))z--;
+  i+=a0;rep=rep.slice(a0,rep.length-z);
+  const j=i+(find.length-a0-z);let pos=0;const hit=[];
+  if(j===i){   // a pure insertion: put it at the end of the run just before it
+    for(const s of x.segs){const a=pos;pos+=s.text.length;if(s.node&&(a<i&&i<=pos||i===0&&a===0)){hit.push({s,a});break}}
+    if(!hit.length)return false;const h=hit[0],k=i-h.a;h.s.text=h.s.text.slice(0,k)+rep+h.s.text.slice(k);
+    h.s.node.textContent=h.s.text;h.s.node.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+    x.text=x.segs.map(s=>s.text).join('');return true;
+  }
+  for(const s of x.segs){const a=pos;pos+=s.text.length;if(pos>i&&a<j)hit.push({s,a})}
+  if(!hit.length||hit.some(h=>!h.s.node))return false;
+  const first=hit[0],last=hit[hit.length-1],after=last.s.text.slice(j-last.a);
+  hit.forEach((h,k)=>{h.s.text=k?(k===hit.length-1?after:''):first.s.text.slice(0,i-first.a)+rep+(hit.length===1?after:'');
+    h.s.node.textContent=h.s.text;h.s.node.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')});
+  x.text=x.segs.map(s=>s.text).join('');return true;
+}
+async function tailor(){
+  if(!T.file||T.busy)return;T.busy=true;T.msg='';renderTailor();
+  try{
+    const {main}=await openDocx(),paras=main.map(x=>x.text.slice(0,3000)).slice(0,400);
+    if(paras.join('').length<150)throw {message:'Couldn’t find enough text in that Word file. If your resume is a picture or a scan, it can’t be edited.'};
+    const r=await ask('tailor',{paras});
+    // Keep only edits that can be placed exactly, and never one that brings in a
+    // number the resume doesn't already contain.
+    const known=new Set(nums(paras.join('\n')));let dropped=0;const edits=[],taken={};
+    for(const e of arr(r.edits)){
+      const p=+e.p,t=paras[p];
+      if(t==null||typeof e.find!=='string'||typeof e.replace!=='string'||!e.find||e.find===e.replace||/[\t\n]/.test(e.find)||!t.includes(e.find)||!nums(e.replace).every(n=>known.has(n))){dropped++;continue}
+      const a=t.indexOf(e.find),z=a+e.find.length,used=taken[p]=taken[p]||[];   // two edits to the same words can't both apply
+      if(used.some(([x,y])=>a<y&&x<z)){dropped++;continue}
+      used.push([a,z]);
+      edits.push({p,find:e.find,replace:e.replace.replace(/[\t\n]+/g,' '),why:String(e.why||''),on:true});
+    }
+    T.res={summary:String(r.summary||''),edits,suggestions:arr(r.suggestions).map(String).slice(0,5),dropped};
+    store.set('tailor',T.res);
+    if(!edits.length)T.msg='No edits could be placed in your file this time. Try again.';
+  }catch(e){T.msg=errMsg(e)}
+  T.busy=false;renderTailor();
+}
+async function downloadTailored(){
+  try{
+    const d=await openDocx();let placed=0,missed=0;
+    for(const e of T.res.edits.filter(e=>e.on)){const x=d.main[e.p];
+      if(x&&applyEdit(x,e.find,e.replace)){placed++;if(x.twin)applyEdit(x.twin,e.find,e.replace)}else missed++}
+    let xml=new XMLSerializer().serializeToString(d.doc);
+    if(!xml.startsWith('<?xml'))xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+xml;
+    d.zip.file('word/document.xml',xml);
+    const blob=await d.zip.generateAsync({type:'blob',mimeType:DOCX,compression:'DEFLATE'});
+    const co=(S.inp&&S.inp.company||'').replace(/[\\/:*?"<>|]+/g,'').trim();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=T.file.name.replace(/\.docx$/i,'')+(co?' - '+co:' - tailored')+'.docx';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    T.msg=`Downloaded with ${placed} edit${placed===1?'':'s'}.`+(missed?` ${missed} overlapped another edit and ${missed===1?'was':'were'} left out.`:'')+' Open it and read it through before you send it.';
+  }catch(e){T.msg=errMsg(e)}
+  renderTailor();
+}
+function renderTailor(){
+  const el=$('#t-tailor'),r=T.res,on=r?r.edits.filter(e=>e.on).length:0;
+  el.innerHTML=`<h2>Your resume, tailored to this job</h2>
+  <p class="small" style="margin:8px 0 0;max-width:70ch">Upload your resume as a Word file (.docx). You’ll get suggested edits to its wording for this job, you choose which to keep, and you download the same document with only those changes. Layout, fonts and formatting stay as they are, and nothing is made up: no new jobs, dates, numbers or skills.</p>
+  <div class="item row" style="justify-content:space-between;margin:18px 0 6px">
+    <span>${T.file?`<b>${esc(T.file.name)}</b>`:'<span class="small">No Word file yet.</span>'}</span>
+    <span class="row"><label class="btn">${T.file?'Use a different .docx':'Upload resume (.docx)'}<input type="file" accept=".docx,${DOCX}" hidden id="tfile"></label>
+    ${T.file?`<button class="pri" id="tgo"${T.busy?' disabled':''}>${T.busy?'Tailoring…':r?'Suggest new edits':'Tailor it to this job'}</button>`:''}</span></div>
+  ${T.busy?'<div class="step run" style="margin-top:14px"><i></i>Reading the job and editing your resume. Usually 30–60 seconds.</div>':''}
+  <p class="msg">${esc(T.msg)}</p>
+  ${r&&r.edits.length?`<p style="margin:18px 0 0">${esc(r.summary)}</p>
+  <div class="row" style="justify-content:space-between;margin:14px 0 4px"><span class="small">${on} of ${r.edits.length} edits selected${r.dropped?` · ${r.dropped} skipped because ${r.dropped===1?'it':'they'} didn’t match your file or added a number that isn’t in your resume`:''}</span>
+    <span class="row"><button class="ghost" id="tall">Select all</button><button class="ghost" id="tnone">Select none</button><button class="pri" id="tdl"${on?'':' disabled'}>Download tailored .docx</button></span></div>
+  <ul class="list">${r.edits.map((e,i)=>`<li class="item edit${e.on?'':' off'}"><label><input type="checkbox" data-e="${i}"${e.on?' checked':''}><span><span class="was">${esc(e.find)}</span><span class="now">${esc(e.replace)}</span><span class="small">${esc(e.why)}</span></span></label></li>`).join('')}</ul>
+  ${r.suggestions.length?`<h3 style="margin-top:28px">Worth adding yourself</h3><p class="small" style="margin:6px 0 0">These need facts only you know, so they aren’t in the file.</p><ul class="list">${r.suggestions.map(s=>`<li class="item">${esc(s)}</li>`).join('')}</ul>`:''}`:''}`;
+}
+const tEl=$('#t-tailor');
+tEl.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='tfile'){const f=t.files[0];if(!f)return;
+    if(!/\.docx$/i.test(f.name)){T.msg='Please upload a .docx file. In Word or Google Docs use File → Save as / Download → .docx.';return renderTailor()}
+    await keepDocx(f);return renderTailor()}
+  if(t.dataset.e){T.res.edits[+t.dataset.e].on=t.checked;store.set('tailor',T.res);renderTailor()}
+});
+tEl.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='tgo')return tailor();
+  if(b.id==='tdl')return downloadTailored();
+  if(b.id==='tall'||b.id==='tnone'){T.res.edits.forEach(x=>x.on=b.id==='tall');store.set('tailor',T.res);renderTailor()}
+});
+{const dx=store.get('docx');if(dx&&dx.b64)try{T.file={name:dx.name,buf:Uint8Array.from(atob(dx.b64),c=>c.charCodeAt(0)).buffer}}catch(e){}
+ if(T.file)T.res=store.get('tailor')}
 
 /* ---------- mock interview ---------- */
 function buildSets(){
@@ -415,7 +563,7 @@ if(SR){
 /* ---------- routing & misc ---------- */
 function route(){
   if($('#results').classList.contains('hid'))return;
-  const t=['fit','questions','mock','sheet'].includes(location.hash.slice(1))?location.hash.slice(1):'fit';
+  const t=['fit','questions','mock','sheet','tailor'].includes(location.hash.slice(1))?location.hash.slice(1):'fit';
   $$('section.tab').forEach(s=>s.classList.toggle('hid',s.id!=='t-'+t));
   $$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
 }
