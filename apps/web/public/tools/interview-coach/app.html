@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Interview Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script>
+  // Follow the parent site's light/dark toggle (same origin, same key as use-theme.js).
+  (function(){function apply(){var t=null;try{t=localStorage.getItem('ip-theme')}catch(e){}
+    var dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',dark)}
+    apply();addEventListener('storage',function(e){if(e.key==='ip-theme')apply()})})();
+</script>
+<style>
+/* Ported from the Interview Coach artifact; recoloured to the Infinity Pillars palette
+   (lime #AFEA00 field, warm off-white / charcoal) and DM Sans. Embedded by
+   src/pages/tools/InterviewCoachPage.jsx in an iframe so none of this leaks into the site bundle. */
+:root{--bg:#fbfaf7;--ink:#17171c;--mut:#6b6b76;--line:#e1ded7;--card:#f3f1ec;--field:#AFEA00;--fink:#141418;--err:#c0362c;color-scheme:light}
+.dark{--bg:#17171c;--ink:#fbfaf7;--mut:#a3a3ad;--line:#303037;--card:#202026;--field:#AFEA00;--fink:#141418;--err:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-weight:700;letter-spacing:-.025em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:18px;line-height:1.3}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+@media(min-width:640px){.wrap{padding:0 24px}}@media(min-width:1024px){.wrap{padding:0 32px}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pane{border:1.5px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.pane.drag{background:var(--field);color:var(--fink)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+textarea,input,select{font:16px/1.5 "DM Sans",sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px;width:100%}
+textarea{min-height:260px;resize:vertical}.pane textarea{flex:1}
+textarea:focus,input:focus,select:focus,button:focus-visible,summary:focus-visible,label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.small{font-size:13px;color:var(--mut)}
+button,.btn{font:600 15px "DM Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:0;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+button.pri{background:var(--field);border-color:var(--field);color:var(--fink)}button.pri:hover{opacity:.9}button:disabled{opacity:.45;cursor:default}
+button.ghost{border-color:transparent;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:end;margin-top:20px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.msg{margin-top:12px;font-weight:500}.msg:empty{display:none}
+.hid{display:none!important}
+/* results */
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border:1.5px solid var(--ink);overflow:hidden}
+.score{background:var(--field);color:var(--fink);padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.score .big{font-size:clamp(72px,11vw,128px);line-height:.9}.score .big small{font-size:.32em;margin-left:4px}
+.meter{height:10px;border:1.5px solid currentColor;border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:currentColor;transition:width .9s ease}
+.sum{padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:14px}
+.kv{display:flex;gap:28px;flex-wrap:wrap}.kv div{font-size:14px;color:var(--mut)}.kv b{display:block;font-weight:700;font-size:30px;letter-spacing:-.02em;color:var(--ink)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;margin:28px 0 8px;border-bottom:1.5px solid var(--ink)}
+nav.tabs a{flex:none;padding:12px 16px;color:var(--mut);text-decoration:none;font-weight:600;min-height:44px}
+nav.tabs a.on{background:var(--ink);color:var(--bg)}
+section.tab{padding:20px 0 40px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.list{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
+.item{border:1px solid var(--line);padding:14px 16px;background:var(--card)}
+.item p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1.2px solid var(--ink);white-space:nowrap}
+.pill.high{background:var(--ink);color:var(--bg)}.pill.low{border-color:var(--line);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font-size:14px;padding:5px 12px;border-radius:99px;background:var(--field);color:var(--fink);font-weight:500}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.filters button{min-height:38px;font-size:14px;padding:0 14px}.filters button.on{background:var(--ink);color:var(--bg)}
+details.q{border:1px solid var(--line);background:var(--card);margin-bottom:10px}
+details.q summary{cursor:pointer;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;list-style:none;font-weight:600}
+details.q summary::-webkit-details-marker{display:none}
+details.q .n{font-weight:700;font-size:15px;color:var(--mut);padding-top:1px}
+details.q .body{padding:0 0 16px;border-top:1px solid var(--line);margin:0 16px}
+.body h4{margin:14px 0 4px;font-size:13px;color:var(--mut);font-weight:600}.body ul{margin:0;padding-left:20px}.body p{margin:0}
+/* mock */
+.stage{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:24px}
+.qcard{border:1.5px solid var(--ink);padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:14px}
+.qcard .big{font-size:clamp(22px,2.8vw,30px);line-height:1.2}
+.qcard textarea{min-height:180px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.partial{color:var(--mut);font-style:italic;min-height:1.4em;font-size:14px}
+.fb{background:var(--field);color:var(--fink);padding:20px;display:flex;flex-direction:column;gap:10px}
+.fb .big{font-size:44px}.fb ul{margin:0;padding-left:20px}.fb h4{margin:6px 0 0;font-size:13px}
+.fb .better{background:var(--bg);color:var(--ink);padding:14px;font-size:15px;white-space:pre-wrap}
+.fb button{background:transparent;color:inherit;border-color:currentColor}.fb button.pri{background:var(--fink);color:var(--field);border-color:var(--fink)}
+.log .item{display:flex;justify-content:space-between;gap:12px;align-items:center}.log b{font-weight:700;font-size:20px;white-space:nowrap}
+/* sheet */
+.pitch{font-size:18px;line-height:1.6;border-left:4px solid var(--field);padding:4px 0 4px 18px;white-space:pre-wrap;margin:0}
+.star{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 12px;font-size:15px;margin-top:8px}.star dt{font-weight:600}.star dd{margin:0;color:var(--mut)}
+.ans{background:var(--bg);border:1.5px solid var(--ink);padding:14px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;margin-top:6px}
+details.peek{margin-top:14px}details.peek>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+.prog{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.morebox{background:var(--field);color:var(--fink);padding:18px;display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.morebox button{background:transparent;color:inherit;border-color:currentColor}.morebox .small{color:inherit;opacity:.8}.morebox .small:empty{display:none}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;min-height:44px;cursor:pointer}.tog input{width:18px;height:18px;accent-color:#AFEA00}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.st.confident{background:var(--field);color:var(--fink)}.st.needs{border:1.2px dashed var(--ink)}
+.body button.on{background:var(--ink);color:var(--bg)}
+.clock{display:flex;flex-direction:column;align-items:flex-end}.clock b{font-weight:700;font-size:30px;line-height:1}.clock b.over{text-decoration:underline wavy}
+.loading{display:flex;flex-direction:column;gap:10px;padding:30px 0}
+.step{display:flex;gap:12px;align-items:center;font-weight:500}.step i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.step.run i{border-right-color:transparent;animation:sp .8s linear infinite}.step.ok i{background:var(--field);border-color:var(--field)}.step.err{color:var(--err)}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.note{color:var(--mut);font-size:13px;padding-top:8px;padding-bottom:24px}
+@media(max-width:860px){.stage,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.grid2,.top{grid-template-columns:minmax(0,1fr)}.opts{grid-template-columns:minmax(0,1fr)}textarea{min-height:200px}}
+</style>
+</head>
+<body>
+<main>
+<!-- SETUP -->
+<div id="setup"><div class="wrap">
+  <div class="grid2">
+    <div class="pane" data-for="resume">
+      <div class="ph"><h3>Your resume</h3><label class="btn" style="min-height:38px;font-size:14px">Upload PDF, DOCX or TXT<input type="file" accept=".pdf,.docx,.txt,.md" hidden data-file="resume"></label></div>
+      <textarea id="resume" placeholder="Paste your resume here, or drop a file on this box"></textarea>
+      <span class="small" id="resumeN">0 characters</span>
+    </div>
+    <div class="pane" data-for="jd">
+      <div class="ph"><h3>Job description</h3><label class="btn" style="min-height:38px;font-size:14px">Upload file<input type="file" accept=".pdf,.docx,.txt,.md" hidden data-file="jd"></label></div>
+      <textarea id="jd" placeholder="Paste the full job description: responsibilities, requirements, about the company"></textarea>
+      <span class="small" id="jdN">0 characters</span>
+    </div>
+  </div>
+  <div class="opts">
+    <label class="f">Interview round<select id="stage"><option>Mixed / not sure</option><option>Recruiter phone screen</option><option>Hiring manager</option><option>Technical round</option><option>Behavioral round</option><option>Final / panel</option></select></label>
+    <label class="f">Company name (optional)<input id="co" placeholder="e.g. Acme Corp"></label>
+    <button class="pri" id="go">Build my prep kit</button>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="sampleBtn">Fill with a sample resume and JD</button></div>
+  <p class="msg" id="msg"></p>
+  <div class="loading hid" id="loading">
+    <div class="step" id="stA"><i></i>Matching your experience to the role</div>
+    <div class="step" id="stB"><i></i>Predicting questions and writing full answers</div>
+    <span class="small">Usually 40–90 seconds. These run at the same time.</span>
+  </div>
+</div></div>
+
+<!-- RESULTS -->
+<div class="hid" id="results"><div class="wrap">
+  <div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="ghost" id="editBtn">Edit resume &amp; JD</button></div>
+  <div class="top">
+    <div class="score"><span class="small" style="color:inherit;font-weight:600">Match score</span><div class="big" id="scoreN">–<small>/100</small></div><div class="meter"><i id="scoreBar" style="width:0"></i></div></div>
+    <div class="sum"><h2 id="roleT">Your prep kit</h2><p id="verdict" style="margin:0"></p><div class="kv" id="kv"></div></div>
+  </div>
+  <nav class="tabs" id="tabs"><a href="#fit" data-t="fit">Fit report</a><a href="#questions" data-t="questions">Likely questions</a><a href="#mock" data-t="mock">Mock interview</a><a href="#sheet" data-t="sheet">Cheat sheet</a></nav>
+
+  <section class="tab" id="t-fit"></section>
+  <section class="tab" id="t-questions"></section>
+  <section class="tab" id="t-mock">
+    <div class="stage">
+      <div class="qcard">
+        <div class="row" style="justify-content:space-between"><label class="f" style="flex:1;min-width:220px">Practice set<select id="pset"></select></label><div class="clock"><b id="clk">0:00</b><span class="small" id="wc">0 words</span></div></div>
+        <span class="small" id="mqMeta">Question</span>
+        <div class="big" id="mq">Loading questions…</div>
+        <textarea id="ans" placeholder="Answer as you would out loud. Aim for 1–2 minutes (about 150–250 words)."></textarea>
+        <div class="partial" id="partial"></div>
+        <div class="row"><button class="pri" id="submitAns">Get feedback</button><button id="mic" class="hid">🎙 Speak answer</button><button class="ghost" id="peek">Peek at sample answer</button><button class="ghost" id="skip">Skip</button></div>
+        <div id="peekBox" class="ans hid"></div>
+        <div id="fb"></div>
+      </div>
+      <div><h3>This session</h3><p class="small" id="avg">No answers yet.</p><ul class="list log" id="log"></ul></div>
+    </div>
+  </section>
+  <section class="tab" id="t-sheet"></section>
+  <p class="msg" id="msg2"></p>
+</div></div>
+</main>
+<div class="wrap note">Answers are drafted only from what’s in your resume; anything marked [add detail] is yours to fill in. Your resume and the job description are kept in this browser and sent through our server to an AI service only to build your kit. We don’t save them.</div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=a=>Array.isArray(a)?a:[];
+const store={get(k){try{return JSON.parse(localStorage.getItem('ic:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('ic:'+k,JSON.stringify(v))}catch(e){}}};
+const S={kit:null,qs:null,inp:null,filter:'All',open:new Set(),recall:!!store.get('recall'),m:{i:0,cur:null,log:[],busy:false}};
+const MORE_KEYS=['Gap defense','Technical','Behavioral','Situational','HR & salary','Curveball'];
+
+/* ---------- API ---------- */
+// The embedding page passes its API base (VITE_API_URL) as ?api=. Only a same-origin
+// path or our Render host is accepted, so a crafted link can't send resumes elsewhere.
+const API=(()=>{const a=new URLSearchParams(location.search).get('api')||'/api';
+  return (/^\/[\w\/-]*$/.test(a)||/^https:\/\/[a-z0-9-]+\.onrender\.com\/[\w\/-]*$/.test(a)?a:'/api').replace(/\/$/,'')+'/tools/interview-coach'})();
+async function ask(task,extra){
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({task},S.inp,extra||{}))})}
+  catch(e){throw {message:'Couldn’t reach the coach. Check your connection and try again.'}}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw {message:j.error||'Something went wrong. Please try again.'};
+  return j;
+}
+const errMsg=e=>(e&&e.message)||'Something went wrong. Please try again.';
+
+/* ---------- embedding: report height, ask parent to scroll ---------- */
+const post=m=>{if(parent!==window)parent.postMessage(Object.assign({source:'interview-coach'},m),location.origin)};
+// Measure <body>, not documentElement.scrollHeight: the latter never drops below
+// the iframe's current height, so the frame could grow but never shrink back.
+new ResizeObserver(()=>post({type:'height',height:document.body.getBoundingClientRect().height})).observe(document.body);
+const toTop=()=>post({type:'scrollTop'});
+
+/* ---------- file input ---------- */
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no({message:'Couldn’t load the file reader.'});document.head.appendChild(s)});
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith('.pdf')){
+    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out=[];
+    for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent();let line='',y=null;for(const it of c.items){if(y!==null&&Math.abs(it.transform[5]-y)>2){out.push(line);line=''}line+=it.str;y=it.transform[5]}out.push(line,'')}
+    return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  }
+  if(n.endsWith('.docx')){if(!window.mammoth)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value.trim()}
+  return (await f.text()).trim();
+}
+async function takeFile(f,id){
+  if(!f)return;setMsg('Reading '+f.name+'…');
+  try{const t=await readFile(f);if(t.length<40)throw {message:'Couldn’t find text in that file (a scanned PDF?). Paste the text instead.'};$('#'+id).value=t;count();setMsg('')}catch(e){setMsg(errMsg(e))}
+}
+$$('[data-file]').forEach(i=>i.addEventListener('change',()=>{takeFile(i.files[0],i.dataset.file);i.value=''}));
+$$('.pane').forEach(p=>{
+  p.addEventListener('dragover',e=>{e.preventDefault();p.classList.add('drag')});
+  p.addEventListener('dragleave',()=>p.classList.remove('drag'));
+  p.addEventListener('drop',e=>{e.preventDefault();p.classList.remove('drag');takeFile(e.dataTransfer.files[0],p.dataset.for)});
+});
+function count(){for(const id of ['resume','jd'])$('#'+id+'N').textContent=$('#'+id).value.length.toLocaleString()+' characters';store.set('in',{resume:$('#resume').value,jd:$('#jd').value,stage:$('#stage').value,co:$('#co').value})}
+['resume','jd','co'].forEach(id=>$('#'+id).addEventListener('input',count));$('#stage').addEventListener('change',count);
+const setMsg=t=>{$('#msg').textContent=t};
+
+/* ---------- build ---------- */
+function step(id,st){$('#'+id).className='step '+st}
+async function build(){
+  const resume=$('#resume').value.trim(),jd=$('#jd').value.trim(),stage=$('#stage').value,co=$('#co').value.trim();
+  if(resume.length<150||jd.length<150){setMsg('Add both your resume and the full job description first.');return}
+  setMsg('');$('#go').disabled=true;$('#loading').classList.remove('hid');step('stA','run');step('stB','run');
+  S.inp={resume:resume.slice(0,16000),jd:jd.slice(0,12000),stage,company:co.slice(0,120)};
+  store.set('built',S.inp);
+  const [a,b]=await Promise.allSettled([
+    ask('analyze').then(k=>{S.kit=k;store.set('kit',k);step('stA','ok')},e=>{step('stA','err');throw e}),
+    Promise.allSettled([ask('questions',{focus:'core1',n:8}),ask('questions',{focus:'core2',n:8})]).then(rs=>{
+      const ok=rs.filter(r=>r.status==='fulfilled');
+      if(!ok.length){step('stB','err');throw rs[0].reason}
+      S.qs=ok.flatMap(r=>arr(r.value.questions));saveQs();step('stB','ok');
+    })
+  ]);
+  S.open=new Set();S.filter='All';
+  $('#go').disabled=false;
+  if(a.status==='rejected'&&b.status==='rejected'){setMsg(errMsg(a.reason));return}
+  S.m={i:0,cur:null,log:[],busy:false};
+  $('#loading').classList.add('hid');
+  showResults(a.status==='rejected'?'#questions':'#fit');
+  if(a.status==='rejected'||b.status==='rejected')$('#msg2').textContent='Part of the kit didn’t finish: '+errMsg((a.reason||b.reason))+' Use “Edit resume & JD” → Build again to retry.';
+}
+$('#go').addEventListener('click',build);
+
+/* ---------- render ---------- */
+function showResults(h){
+  $('#setup').classList.add('hid');$('#results').classList.remove('hid');
+  arr(S.qs).forEach(q=>delete q._w);
+  renderTop();renderFit();renderQs();renderSheet();buildSets();mockNext(true);
+  if(h&&location.hash!==h)location.hash=h;else route();
+  toTop();
+}
+function renderTop(){
+  const k=S.kit||{},sc=Math.max(0,Math.min(100,+k.match_score||0));
+  $('#scoreN').innerHTML=(S.kit?sc:'–')+'<small>/100</small>';
+  requestAnimationFrame(()=>$('#scoreBar').style.width=sc+'%');
+  $('#roleT').textContent=[k.role_title,k.company].filter(Boolean).join(' · ')||'Your prep kit';
+  $('#verdict').textContent=k.verdict||'';
+  $('#kv').innerHTML=[[arr(k.matches).length,'requirements matched'],[arr(k.gaps).length,'gaps to address'],[arr(S.qs).length,'questions'],[arr(S.qs).filter(q=>q.status==='confident').length+'/'+arr(S.qs).length,'confident']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+}
+function renderFit(){
+  const k=S.kit;const el=$('#t-fit');
+  if(!k){el.innerHTML='<p>The fit report didn’t finish. Edit your inputs and build again.</p>';return}
+  const sev=s=>['high','medium','low'].includes(s)?s:'medium';
+  el.innerHTML=`<div class="cols">
+   <div><h2>Where you match</h2><ul class="list">${arr(k.matches).map(m=>`<li class="item"><strong>${esc(m.requirement)}</strong><p>${esc(m.evidence)}</p></li>`).join('')}</ul></div>
+   <div><h2>Gaps and how to handle them</h2><ul class="list">${arr(k.gaps).map(g=>`<li class="item"><div class="row" style="justify-content:space-between"><strong>${esc(g.requirement)}</strong><span class="pill ${sev(g.severity)}">${esc(sev(g.severity))}</span></div><p>${esc(g.how_to_address)}</p></li>`).join('')}</ul>
+   ${arr(k.probe_points).length?`<h3 style="margin-top:24px">They may probe</h3><ul class="list">${k.probe_points.map(p=>`<li class="item">${esc(p)}</li>`).join('')}</ul>`:''}</div>
+  </div>
+  <h3 style="margin-top:28px">Words from the JD to use naturally</h3><div class="chips">${arr(k.keywords).map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div>`;
+}
+const saveQs=()=>store.set('qs',S.qs);
+const CATS=()=>[...new Set(arr(S.qs).map(q=>q.category||'Other'))];
+const STAT={needs:'Needs work',confident:'Confident'};
+const fits=(q,f)=>f==='All'||(f==='Needs work'?q.status==='needs':f==='Not practiced'?!q.status:(q.category||'Other')===f);
+function answerHTML(q,i){
+  if(!q.answer)return `<h4>Sample answer</h4><p class="small">No full answer yet.</p><div class="row" style="margin-top:8px"><button data-write="${i}"${q._w?' disabled':''}>${q._w?'Writing…':'Write the full answer'}</button></div>`;
+  const box=`<div class="ans">${esc(q.answer)}</div><div class="row" style="margin-top:8px"><button class="ghost" data-copy="${i}">Copy answer</button><button class="ghost" data-write="${i}"${q._w?' disabled':''}>${q._w?'Rewriting…':'Rewrite it'}</button></div>`;
+  return S.recall?`<details class="peek"><summary>Try answering first, then reveal the sample answer</summary>${box}</details>`:`<h4>Sample answer</h4>${box}`;
+}
+function renderQs(){
+  const el=$('#t-questions');
+  if(!arr(S.qs).length){el.innerHTML='<p>The question list didn’t finish. Edit your inputs and build again.</p>';return}
+  const qs=S.qs,list=qs.map((q,i)=>({q,i})).filter(o=>fits(o.q,S.filter));
+  const conf=qs.filter(q=>q.status==='confident').length,nw=qs.filter(q=>q.status==='needs').length;
+  el.innerHTML=`<div class="prog"><div><b>${conf}</b> confident · <b>${nw}</b> need work · <b>${qs.length-conf-nw}</b> not practiced</div><div class="meter"><i style="width:${qs.length?conf/qs.length*100:0}%"></i></div></div>
+  <div class="morebox"><div><h3>Add more questions to practice</h3><p class="small">Six new questions with full answers, in the area you pick.</p></div>
+   <div class="filters" style="margin:0">${MORE_KEYS.map(k=>`<button data-more="${esc(k)}"${S.moreBusy?' disabled':''}>+ ${esc(k)}</button>`).join('')}</div><div id="moreSt" class="small">${esc(S.moreMsg||'')}</div></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="filters" style="margin:0">${['All','Needs work','Not practiced',...CATS()].map(c=>`<button data-cat="${esc(c)}" class="${c===S.filter?'on':''}">${esc(c)}</button>`).join('')}</div>
+   <label class="tog"><input type="checkbox" id="recall"${S.recall?' checked':''}> Recall mode: hide answers</label></div>
+  ${list.length?'':'<p class="small">No questions in this filter yet.</p>'}
+  ${list.map(({q,i})=>`<details class="q" data-i="${i}"${S.open.has(i)?' open':''}><summary><span class="n">${String(i+1).padStart(2,'0')}</span><span>${esc(q.q)}${q.status?` <span class="st ${q.status}">${STAT[q.status]}${q.best?' · best '+q.best+'/10':''}</span>`:''}</span><span class="pill ${q.difficulty==='hard'?'high':q.difficulty==='easy'?'low':''}">${esc(q.category||'')}</span></summary>
+   <div class="body"><h4>What they’re testing</h4><p>${esc(q.why)}</p><h4>Answer plan</h4><ul>${arr(q.outline).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+   ${answerHTML(q,i)}${q.avoid?`<h4>Avoid</h4><p>${esc(q.avoid)}</p>`:''}
+   <div class="row" style="margin-top:14px"><button class="pri" data-practice="${i}">Practice out loud</button><button data-st="needs" data-i="${i}" class="${q.status==='needs'?'on':''}">Needs work</button><button data-st="confident" data-i="${i}" class="${q.status==='confident'?'on':''}">I’ve got this</button></div></div></details>`).join('')}`;
+}
+const qEl=$('#t-questions');
+const qAsk=q=>({question:String(q.q||'').slice(0,600),category:String(q.category||'').slice(0,40)});
+qEl.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.q')){const i=+d.dataset.i;d.open?S.open.add(i):S.open.delete(i)}},true);
+qEl.addEventListener('change',e=>{if(e.target.id==='recall'){S.recall=e.target.checked;store.set('recall',S.recall);renderQs()}});
+qEl.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cat){S.filter=t.dataset.cat;renderQs();return}
+  if(t.dataset.practice){S.m.cur=Object.assign({idx:+t.dataset.practice},S.qs[+t.dataset.practice]);renderMock();location.hash='mock';toTop();return}
+  if(t.dataset.st){const q=S.qs[+t.dataset.i];q.status=q.status===t.dataset.st?'':t.dataset.st;saveQs();renderQs();renderTop();return}
+  if(t.dataset.copy){navigator.clipboard.writeText(S.qs[+t.dataset.copy].answer).then(()=>{t.textContent='Copied'},()=>{t.textContent='Copy blocked'});return}
+  if(t.dataset.write){const i=+t.dataset.write,q=S.qs[i];q._w=1;renderQs();
+    try{const r=await ask('answer',qAsk(q));if(r.answer)q.answer=r.answer}catch(err){S.moreMsg=errMsg(err)}
+    delete q._w;saveQs();renderQs();return}
+  if(t.dataset.more){const k=t.dataset.more;S.moreBusy=true;S.moreMsg='Writing six '+k+' questions with answers…';renderQs();
+    try{const r=await ask('questions',{focus:k,n:6,avoid:S.qs.map(q=>String(q.q||'').slice(0,400)).slice(-80)});const add=arr(r.questions);const start=S.qs.length;S.qs.push(...add);saveQs();
+      S.moreMsg=`Added ${add.length} ${k} questions (#${start+1}–${S.qs.length}).`;S.filter=add[0]&&add[0].category&&CATS().includes(add[0].category)?add[0].category:'All';buildSets()}
+    catch(err){S.moreMsg=errMsg(err)}
+    S.moreBusy=false;renderQs();renderTop()}
+});
+function sheetText(){
+  const k=S.kit||{};
+  return [`TELL ME ABOUT YOURSELF\n${k.pitch||''}`,`STORIES\n`+arr(k.stories).map(s=>`• ${s.title}\n  S: ${s.situation}\n  T: ${s.task}\n  A: ${s.action}\n  R: ${s.result}`).join('\n'),`QUESTIONS TO ASK\n`+arr(k.ask_them).map(q=>'• '+q).join('\n'),`KEYWORDS\n`+arr(k.keywords).join(', ')].join('\n\n');
+}
+function renderSheet(){
+  const k=S.kit,el=$('#t-sheet');
+  if(!k){el.innerHTML='<p>The cheat sheet didn’t finish. Edit your inputs and build again.</p>';return}
+  el.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:16px"><h2>“Tell me about yourself”</h2><button id="copySheet">Copy cheat sheet</button></div>
+  <p class="pitch">${esc(k.pitch)}</p>
+  <h2 style="margin-top:32px">Your stories, ready to tell</h2>
+  <div class="cols" style="margin-top:12px">${arr(k.stories).map(s=>`<div class="item"><h3>${esc(s.title)}</h3><dl class="star"><dt>Situation</dt><dd>${esc(s.situation)}</dd><dt>Task</dt><dd>${esc(s.task)}</dd><dt>Action</dt><dd>${esc(s.action)}</dd><dt>Result</dt><dd>${esc(s.result)}</dd></dl><div class="chips">${arr(s.use_for).map(u=>`<span class="pill low">${esc(u)}</span>`).join('')}</div></div>`).join('')}</div>
+  <h2 style="margin-top:32px">Questions to ask them</h2><ul class="list">${arr(k.ask_them).map(q=>`<li class="item">${esc(q)}</li>`).join('')}</ul>`;
+  $('#copySheet').addEventListener('click',e=>{navigator.clipboard.writeText(sheetText()).then(()=>{e.target.textContent='Copied'},()=>{e.target.textContent='Copy blocked: select the text instead'})});
+}
+
+/* ---------- mock interview ---------- */
+function buildSets(){
+  const sel=$('#pset'),v=sel.value||'all',qs=arr(S.qs),n=f=>qs.filter(q=>f(q)).length;
+  const opts=[['all',`All questions (${qs.length})`],['needs',`Needs work (${n(q=>q.status==='needs')})`],['new',`Not practiced yet (${n(q=>!q.status)})`],['pitch','“Tell me about yourself”'],...CATS().map(c=>['cat:'+c,`${c} (${n(q=>(q.category||'Other')===c)})`])];
+  sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  sel.value=opts.some(o=>o[0]===v)?v:'all';
+}
+function pool(){
+  const v=$('#pset').value||'all';
+  return arr(S.qs).map((q,i)=>i).filter(i=>{const q=S.qs[i];return v==='all'||(v==='needs'?q.status==='needs':v==='new'?!q.status:v.startsWith('cat:')?(q.category||'Other')===v.slice(4):true)});
+}
+function mockNext(init){
+  if(!arr(S.qs).length&&!S.kit){$('#mq').textContent='Questions aren’t available yet.';return}
+  if(init&&S.m.cur)return renderMock();
+  if($('#pset').value==='pitch'){S.m.cur={q:'Tell me about yourself.',category:'Opener',answer:S.kit&&S.kit.pitch};return renderMock()}
+  let p=pool();if(p.length>1&&S.m.cur&&S.m.cur.idx!=null)p=p.filter(i=>i!==S.m.cur.idx);
+  if(!p.length){S.m.cur=null;$('#mq').textContent='Nothing left in this set. Pick another practice set above.';$('#mqMeta').textContent='';return}
+  const i=p[S.m.i%p.length];S.m.i++;S.m.cur=Object.assign({idx:i},S.qs[i]);renderMock();
+}
+function renderMock(){
+  const q=S.m.cur;if(!q)return;
+  $('#mqMeta').textContent=(q.idx!=null?'#'+(q.idx+1)+' · ':'')+(q.category||'Question')+(q.followup?' · follow-up':'')+(q.difficulty?' · '+q.difficulty:'');
+  $('#mq').textContent=q.q;$('#ans').value='';$('#fb').innerHTML='';$('#partial').textContent='';$('#submitAns').disabled=false;
+  $('#peekBox').classList.add('hid');$('#peek').textContent='Peek at sample answer';$('#peek').classList.toggle('hid',!q.answer);
+  S.m.t0=Date.now();S.m.t1=0;tick();wc();
+}
+function tick(){if(!S.m.t0)return;const s=Math.floor(((S.m.t1||Date.now())-S.m.t0)/1000);$('#clk').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('#clk').classList.toggle('over',s>150)}
+setInterval(tick,1000);
+function wc(){const w=($('#ans').value.trim().match(/\S+/g)||[]).length;$('#wc').textContent=`${w} words · ~${Math.round(w/2.4)}s spoken`}
+$('#ans').addEventListener('input',wc);
+$('#pset').addEventListener('change',()=>{S.m.i=0;S.m.cur=null;mockNext()});
+$('#peek').addEventListener('click',()=>{const b=$('#peekBox'),q=S.m.cur;if(!q||!q.answer)return;b.textContent=q.answer;b.classList.toggle('hid');$('#peek').textContent=b.classList.contains('hid')?'Peek at sample answer':'Hide sample answer'});
+function renderLog(){
+  const L=S.m.log;
+  $('#avg').textContent=L.length?`${L.length} answered · average ${(L.reduce((a,b)=>a+b.score,0)/L.length).toFixed(1)}/10`:'No answers yet.';
+  $('#log').innerHTML=L.slice().reverse().map(x=>`<li class="item"><span>${esc(x.q)}</span><b>${x.score}/10</b></li>`).join('');
+}
+$('#submitAns').addEventListener('click',async()=>{
+  const a=$('#ans').value.trim(),q=S.m.cur;
+  if(a.length<20){$('#fb').innerHTML='<p class="small">Write (or speak) a fuller answer first.</p>';return}
+  if(S.m.busy)return;S.m.busy=true;$('#submitAns').disabled=true;S.m.t1=Date.now();tick();stopMic();
+  $('#fb').innerHTML='<div class="step run"><i></i>Reviewing your answer…</div>';
+  try{
+    const f=await ask('feedback',Object.assign(qAsk(q),{answer:a.slice(0,6000)}));const sc=Math.max(1,Math.min(10,+f.score||1));
+    S.m.log.push({q:q.q,score:sc});renderLog();
+    if(q.idx!=null&&S.qs[q.idx]){const o=S.qs[q.idx];o.best=Math.max(o.best||0,sc);o.status=sc>=8?'confident':'needs';saveQs();renderQs();renderTop();buildSets()}
+    $('#fb').innerHTML=`<div class="fb"><div class="row" style="justify-content:space-between"><span class="big">${sc}<small style="font-size:.45em">/10</small></span><span style="flex:1;min-width:200px">${esc(f.summary)}</span></div>
+     <h4>What worked</h4><ul>${arr(f.worked).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+     <h4>Make it stronger</h4><ul>${arr(f.improve).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+     <h4>A stronger version</h4><div class="better">${esc(f.stronger)}</div>
+     <div class="row">${f.follow_up?`<button class="pri" id="fu">Answer follow-up</button>`:''}<button id="nx">Next question</button><button class="ghost" id="retry">Try this one again</button></div></div>`;
+    $('#nx').addEventListener('click',()=>mockNext());
+    $('#retry').addEventListener('click',()=>renderMock());
+    if(f.follow_up)$('#fu').addEventListener('click',()=>{S.m.cur={q:f.follow_up,category:q.category,followup:true};renderMock()});
+  }catch(e){$('#fb').innerHTML=`<p class="msg">${esc(errMsg(e))}</p>`;$('#submitAns').disabled=false}
+  S.m.busy=false;
+});
+$('#skip').addEventListener('click',()=>mockNext());
+
+/* ---------- speech-to-text (browser Web Speech API, where supported) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+function stopMic(){if(rec&&listening)rec.stop()}
+if(SR){
+  $('#mic').classList.remove('hid');
+  $('#mic').addEventListener('click',()=>{
+    if(listening){rec.stop();return}
+    rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
+    rec.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];
+      if(r.isFinal){const t=$('#ans');t.value+=(t.value&&!/\s$/.test(t.value)?' ':'')+r[0].transcript.trim();wc()}else interim+=r[0].transcript}
+      $('#partial').textContent=interim};
+    const set=on=>{listening=on;$('#mic').textContent=on?'■ Stop':'🎙 Speak answer';$('#mic').classList.toggle('pri',on);if(!on)$('#partial').textContent=''};
+    rec.onstart=()=>set(true);rec.onend=()=>set(false);
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('#partial').textContent='Microphone access was blocked. You can still type your answer.'};
+    rec.start();
+  });
+}
+
+/* ---------- routing & misc ---------- */
+function route(){
+  if($('#results').classList.contains('hid'))return;
+  const t=['fit','questions','mock','sheet'].includes(location.hash.slice(1))?location.hash.slice(1):'fit';
+  $$('section.tab').forEach(s=>s.classList.toggle('hid',s.id!=='t-'+t));
+  $$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
+}
+window.addEventListener('hashchange',route);
+$('#editBtn').addEventListener('click',()=>{$('#results').classList.add('hid');$('#setup').classList.remove('hid');$('#msg2').textContent='';history.replaceState(null,'',location.pathname+location.search);toTop()});
+
+const SAMPLE_R=`Sample — Alex Rivera
+Frontend Engineer · alex.rivera@example.com
+
+EXPERIENCE
+Frontend Engineer, Brightcart (e-commerce), 2022–present
+- Rebuilt the checkout in React and TypeScript; cut checkout drop-off by 18%.
+- Led migration from Webpack to Vite across 4 apps, halving local build times.
+- Introduced a shared component library (Storybook) used by 3 product teams.
+- Mentored 2 junior developers; ran fortnightly code-review clinics.
+
+Web Developer, Northloop Agency, 2019–2022
+- Delivered 30+ client sites on WordPress and Next.js for retail and SaaS clients.
+- Improved Core Web Vitals for a top client: LCP from 4.1s to 1.9s.
+- Worked directly with clients on scope, estimates and launch plans.
+
+SKILLS
+React, TypeScript, Next.js, Node.js, CSS/Tailwind, Jest, Playwright, WordPress, Git, Figma
+EDUCATION
+B.Sc. Computer Science, 2019`;
+const SAMPLE_J=`Sample — Senior Frontend Engineer, Lumen Health (remote)
+
+About us: Lumen Health builds patient-facing apps used by 2M people to book care and view results.
+
+What you'll do
+- Own major features of our React/TypeScript web app end to end.
+- Raise the bar on performance, accessibility (WCAG 2.1 AA) and testing.
+- Partner with design and product to shape the roadmap.
+- Mentor engineers and lead technical design reviews.
+
+What you bring
+- 5+ years building production web apps; deep React and TypeScript.
+- Experience with design systems and component libraries.
+- Strong testing habits (unit + end-to-end).
+- Accessibility expertise; healthcare or regulated-industry experience is a plus.
+- Clear written communication in a remote team.`;
+$('#sampleBtn').addEventListener('click',()=>{$('#resume').value=SAMPLE_R;$('#jd').value=SAMPLE_J;$('#co').value='Lumen Health';count()});
+
+/* restore */
+const inp=store.get('in');if(inp){$('#resume').value=inp.resume||'';$('#jd').value=inp.jd||'';$('#co').value=inp.co||'';if(inp.stage)$('#stage').value=inp.stage}
+for(const id of ['resume','jd'])$('#'+id+'N').textContent=$('#'+id).value.length.toLocaleString()+' characters';
+const k0=store.get('kit'),q0=store.get('qs');S.inp=store.get('built');
+if((k0||q0)&&S.inp){S.kit=k0;S.qs=q0||[];showResults()}
+}
+</script>
+</body>
+</html>

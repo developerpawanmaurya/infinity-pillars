@@ -51,6 +51,8 @@ import RadiantPage from './pages/RadiantPage.jsx';
 import CyborgPage from './pages/CyborgPage.jsx';
 import ApartmentPage from './pages/ApartmentPage.jsx';
 import MeridianCopyPage from './pages/MeridianCopyPage.jsx';
+import ToolsPage from './pages/tools/ToolsPage.jsx';
+import InterviewCoachPage from './pages/tools/InterviewCoachPage.jsx';
 // Throwaway test pages for the image-blur investigation — no static tilt on
 // the case-study images, to confirm that's the fix before touching the
 // real pages. Delete these imports + routes once confirmed either way.
@@ -87,6 +89,8 @@ function RoutedContent() {
                     <Route path="/portfolio/meridian" element={<MeridianCaseStudy />} />
                     <Route path="/portfolio/:slug" element={<CaseStudyPage />} />
                     <Route path="/careers" element={<CareersPage />} />
+                    <Route path="/tools" element={<ToolsPage />} />
+                    <Route path="/tools/interview-coach" element={<InterviewCoachPage />} />
                     <Route path="/referral" element={<ReferralPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
