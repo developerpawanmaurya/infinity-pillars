@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Route, Routes, BrowserRouter as Router, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -53,6 +53,11 @@ import ApartmentPage from './pages/ApartmentPage.jsx';
 import MeridianCopyPage from './pages/MeridianCopyPage.jsx';
 import ToolsPage from './pages/tools/ToolsPage.jsx';
 import InterviewCoachPage from './pages/tools/InterviewCoachPage.jsx';
+// Skill games load on demand: the SQL game ships its own engine (sql.js) and
+// editor (CodeMirror), which no other page needs.
+const LearnSkillPage = lazy(() => import('./pages/learn-skill/LearnSkillPage.jsx'));
+const DataNoirPage = lazy(() => import('./pages/learn-skill/sql/DataNoirPage.jsx'));
+const GameFallback = () => <div style={{ minHeight: '100vh', background: '#0E0E10' }} />;
 // Throwaway test pages for the image-blur investigation — no static tilt on
 // the case-study images, to confirm that's the fix before touching the
 // real pages. Delete these imports + routes once confirmed either way.
@@ -91,6 +96,8 @@ function RoutedContent() {
                     <Route path="/careers" element={<CareersPage />} />
                     <Route path="/tools" element={<ToolsPage />} />
                     <Route path="/tools/interview-coach" element={<InterviewCoachPage />} />
+                    <Route path="/learn-skill" element={<Suspense fallback={<GameFallback />}><LearnSkillPage /></Suspense>} />
+                    <Route path="/learn-skill/sql" element={<Suspense fallback={<GameFallback />}><DataNoirPage /></Suspense>} />
                     <Route path="/referral" element={<ReferralPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -146,9 +153,12 @@ function RoutedContent() {
 // past it; internal navigation there doesn't re-trigger it anyway since
 // preloaderDone only matters once, on initial load.
 const PRELOADER_SKIP_PATHS = ['/marisol-ferreira', '/meridian'];
+// The skill games are their own experiences too, with their own title screens.
+const PRELOADER_SKIP_PREFIXES = ['/learn-skill/'];
 
 function App() {
-    const [preloaderDone, setPreloaderDone] = useState(() => PRELOADER_SKIP_PATHS.includes(window.location.pathname));
+    const [preloaderDone, setPreloaderDone] = useState(() => PRELOADER_SKIP_PATHS.includes(window.location.pathname)
+        || PRELOADER_SKIP_PREFIXES.some((p) => window.location.pathname.startsWith(p)));
 
     return (
         <>
