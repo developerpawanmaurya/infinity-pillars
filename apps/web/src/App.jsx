@@ -57,8 +57,10 @@ import InterviewCoachPage from './pages/tools/InterviewCoachPage.jsx';
 // editor (CodeMirror), which no other page needs.
 const LearnSkillPage = lazy(() => import('./pages/learn-skill/LearnSkillPage.jsx'));
 const DataNoirPage = lazy(() => import('./pages/learn-skill/sql/DataNoirPage.jsx'));
+const HypergrowthPage = lazy(() => import('./pages/learn-skill/system-design/HypergrowthPage.jsx'));
 const AlchemistPage = lazy(() => import('./pages/learn-skill/python/AlchemistPage.jsx'));
 const ByteStreetPage = lazy(() => import('./pages/learn-skill/javascript/ByteStreetPage.jsx'));
+const CipherRoomPage = lazy(() => import('./pages/learn-skill/regex/CipherRoomPage.jsx'));
 const GameFallback = () => <div style={{ minHeight: '100vh', background: '#0E0E10' }} />;
 // Throwaway test pages for the image-blur investigation — no static tilt on
 // the case-study images, to confirm that's the fix before touching the
@@ -100,8 +102,10 @@ function RoutedContent() {
                     <Route path="/tools/interview-coach" element={<InterviewCoachPage />} />
                     <Route path="/learn-skill" element={<Suspense fallback={<GameFallback />}><LearnSkillPage /></Suspense>} />
                     <Route path="/learn-skill/sql" element={<Suspense fallback={<GameFallback />}><DataNoirPage /></Suspense>} />
+                    <Route path="/learn-skill/system-design" element={<Suspense fallback={<GameFallback />}><HypergrowthPage /></Suspense>} />
                     <Route path="/learn-skill/python" element={<Suspense fallback={<GameFallback />}><AlchemistPage /></Suspense>} />
                     <Route path="/learn-skill/javascript" element={<Suspense fallback={<GameFallback />}><ByteStreetPage /></Suspense>} />
+                    <Route path="/learn-skill/regex" element={<Suspense fallback={<GameFallback />}><CipherRoomPage /></Suspense>} />
                     <Route path="/referral" element={<ReferralPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
