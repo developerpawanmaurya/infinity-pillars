@@ -7,6 +7,8 @@ import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import { STORAGE_KEY, rankFor } from './sql/state/progress.js';
 import { ALL_CASES } from './sql/data/cases.js';
+import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
+import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
 import PythonHubCard from './python/HubCard.jsx';
 import RegexHubCard from './regex/HubCard.jsx';
 
@@ -30,14 +32,55 @@ function useSqlProgress() {
   }, []);
 }
 
+function useHypergrowthProgress() {
+  return useMemo(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(HG_KEY) || 'null');
+      if (!p) return null;
+      const levels = Object.values(p.levels || {});
+      return { done: levels.filter((l) => l.done).length, stars: levels.reduce((s, l) => s + (l.stars || 0), 0), rank: hgRankFor(p.xp || 0).rank.name };
+    } catch {
+      return null;
+    }
+  }, []);
+}
+
+// A miniature of the game board: users, load balancer, servers, cache, database.
+function MiniBoard() {
+  const nodes = [
+    { x: 6, y: 42, c: '#AFEA00', t: 'Users' },
+    { x: 28, y: 42, c: '#C792EA', t: 'LB' },
+    { x: 50, y: 20, c: '#3BE8FF', t: 'App ×8' },
+    { x: 50, y: 64, c: '#FFC857', t: 'Queue' },
+    { x: 74, y: 20, c: '#F25F9A', t: 'Cache' },
+    { x: 74, y: 64, c: '#9BE564', t: 'DB' },
+  ];
+  const edges = [[0, 1], [1, 2], [2, 4], [4, 5], [2, 3], [3, 5]];
+  return (
+    <div className="absolute inset-0 p-6 md:p-8">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-6 md:inset-8 w-[calc(100%-3rem)] md:w-[calc(100%-4rem)] h-[calc(100%-3rem)] md:h-[calc(100%-4rem)]">
+        {edges.map(([a, b]) => (
+          <line key={`${a}${b}`} x1={nodes[a].x + 9} y1={nodes[a].y + 5} x2={nodes[b].x + 1} y2={nodes[b].y + 5} stroke="#33425f" strokeWidth="0.5" strokeDasharray="1.5 1.2" vectorEffect="non-scaling-stroke" style={{ animation: 'hgmini 1.2s linear infinite' }} />
+        ))}
+      </svg>
+      {nodes.map((n) => (
+        <div key={n.t} className="absolute rounded-lg px-2.5 py-1.5 text-[11px] md:text-xs font-bold font-mono whitespace-nowrap" style={{ left: `${n.x}%`, top: `${n.y}%`, border: `1px solid ${n.c}88`, background: `${n.c}1f`, color: n.c, boxShadow: `0 0 18px -6px ${n.c}` }}>{n.t}</div>
+      ))}
+      <div className="absolute right-6 md:right-8 bottom-5 font-mono text-[11px] text-[#8693ab]">p95 <span className="text-[#AFEA00]">104 ms</span> · errors <span className="text-[#AFEA00]">0.0%</span></div>
+      <style>{'@keyframes hgmini { to { stroke-dashoffset: -2.7; } }'}</style>
+    </div>
+  );
+}
+
 const LearnSkillPage = () => {
   const sql = useSqlProgress();
+  const hg = useHypergrowthProgress();
   const total = ALL_CASES.length;
   return (
     <>
       <Helmet>
         <title>Learn by Playing: Skill Games - Infinity Pillars</title>
-        <meta name="description" content="Free browser games that teach real technical skills. Start with Data Noir Agency, a detective game that takes you from your first SELECT to window functions and transactions in MySQL." />
+        <meta name="description" content="Free browser games that teach real technical skills. Data Noir Agency teaches MySQL through detective cases; Hypergrowth teaches system design by scaling a viral startup with live traffic." />
         <link rel="canonical" href="https://infinitypillars.com/learn-skill" />
       </Helmet>
       <div className="min-h-screen bg-background text-foreground">
@@ -112,6 +155,50 @@ const LearnSkillPage = () => {
             </motion.article>
           </section>
 
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+            <motion.article
+              initial={{ opacity: 0, y: 32 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative overflow-hidden border border-border bg-[#060912] text-[#e6edf7] grid lg:grid-cols-[1.1fr_1fr]"
+            >
+              <div className="p-8 md:p-12 flex flex-col">
+                <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
+                  <span className="text-[#AFEA00]">System design</span>
+                  <span className="text-[#8693ab]">Beginner to advanced · {HG_LEVELS.length} levels</span>
+                </div>
+                <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Hypergrowth</h2>
+                <p className="mt-6 text-lg leading-relaxed text-[#c6d0e1] max-w-xl">
+                  You are the CTO of Glimmer, a photo app that keeps going viral. Drag in servers, caches, queues and databases, press Launch, and watch live traffic hit your design. Survive outages, bot swarms and celebrity posts on the way from 100 users to 100 million.
+                </p>
+                <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#c6d0e1]">
+                  <li>· Client-server, scaling up and out</li>
+                  <li>· Load balancers and redundancy</li>
+                  <li>· CDNs, caching and percentiles</li>
+                  <li>· Read replicas and replication lag</li>
+                  <li>· Queues, rate limits, autoscaling</li>
+                  <li>· Sharding and shard keys</li>
+                  <li>· Failover and the CAP theorem</li>
+                  <li>· Multi-region and interview bosses</li>
+                </ul>
+                <div className="mt-10 flex flex-wrap items-center gap-4">
+                  <Link to="/learn-skill/system-design" className="inline-flex items-center gap-2 bg-[#AFEA00] hover:bg-[#c4ff1a] text-[#0b1200] px-6 py-3.5 font-bold transition-colors">
+                    {hg?.done ? 'Back to the war room' : 'Take the CTO job'} <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  {hg && (
+                    <span className="inline-flex items-center gap-4 text-sm text-[#8693ab]">
+                      <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#FFC857]" /> {hg.rank}</span>
+                      <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#FFC857]" /> {hg.stars}</span>
+                      <span>{hg.done}/{HG_LEVELS.length} levels</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="relative min-h-[300px] border-t lg:border-t-0 lg:border-l border-[#1f2a42] bg-[radial-gradient(ellipse_at_30%_20%,rgba(59,232,255,0.12),transparent_55%),radial-gradient(ellipse_at_80%_90%,rgba(175,234,0,0.12),transparent_50%)]">
+                <MiniBoard />
+              </div>
+            </motion.article>
+          </section>
           <PythonHubCard />
           <RegexHubCard />
 
