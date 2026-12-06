@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
 import { LEVELS, LEVEL_BY_ID } from './data/levels.js';
 import { useProgress, levelUnlocked } from './state/progress.js';
 import { setSoundEnabled } from '../sql/audio.js';
@@ -39,13 +38,13 @@ export default function HypergrowthPage() {
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/system-design" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
       </Helmet>
-      <div className="hg-bg" aria-hidden="true" />
+      <div className="hg-bg" aria-hidden="true" /><div className="hg-grain" aria-hidden="true" />
 
       {screen === 'intro' ? (
         <>
-          <Link to="/learn-skill" className="hg-back"><ArrowLeft size={14} /> All skill games</Link>
+          <Link to="/learn-skill" className="hg-back">← All skill games</Link>
           <Intro progress={progress} onStart={(name) => api.setName(name)} />
         </>
       ) : (
@@ -61,8 +60,8 @@ export default function HypergrowthPage() {
           <main className="hg-main">
             {screen === 'roadmap' && (
               <>
-                <Link to="/learn-skill" className="hg-back hg-back--inline"><ArrowLeft size={14} /> All skill games</Link>
-                <Roadmap progress={progress} onPlay={play} />
+                <Link to="/learn-skill" className="hg-back hg-back--inline">← All skill games</Link>
+                <Roadmap progress={progress} onPlay={play} sound={progress.settings.sound} />
               </>
             )}
             {screen === 'level' && (
