@@ -10,12 +10,14 @@ import { ALL_CASES } from './sql/data/cases.js';
 import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
 import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
 import PythonHubCard from './python/HubCard.jsx';
+import GitHubCard from './git/HubCard.jsx';
 import JavaScriptHubCard from './javascript/HubCard.jsx';
 import RegexHubCard from './regex/HubCard.jsx';
 
 // Skill games hub. SQL is live; the rest are announced so the page reads as a
 // growing series rather than a single game.
 const UPCOMING = [
+  { slug: 'regex', name: 'Regex', title: 'Cipher Room', blurb: 'Crack intercepted messages with patterns before the signal fades.', tag: 'Coming soon' },
   { slug: 'git', name: 'Git', title: 'Timeline Breach', blurb: 'Branch, merge and rebase to repair a history that someone rewrote.', tag: 'Coming soon' },
 ];
 
@@ -203,6 +205,8 @@ const LearnSkillPage = () => {
           <PythonHubCard />
           <JavaScriptHubCard />
           <RegexHubCard />
+
+          <GitHubCard />
 
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
