@@ -10,6 +10,7 @@ import { ALL_CASES } from './sql/data/cases.js';
 import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
 import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
 import PythonHubCard from './python/HubCard.jsx';
+import JavaScriptHubCard from './javascript/HubCard.jsx';
 import RegexHubCard from './regex/HubCard.jsx';
 
 // Skill games hub. SQL is live; the rest are announced so the page reads as a
@@ -200,6 +201,7 @@ const LearnSkillPage = () => {
             </motion.article>
           </section>
           <PythonHubCard />
+          <JavaScriptHubCard />
           <RegexHubCard />
 
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
