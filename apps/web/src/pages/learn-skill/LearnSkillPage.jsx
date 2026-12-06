@@ -8,6 +8,7 @@ import Footer from '@/components/Footer.jsx';
 import { STORAGE_KEY, rankFor } from './sql/state/progress.js';
 import { ALL_CASES } from './sql/data/cases.js';
 import PythonHubCard from './python/HubCard.jsx';
+import DockerHubCard from './docker/HubCard.jsx';
 
 // Skill games hub. SQL is live; the rest are announced so the page reads as a
 // growing series rather than a single game.
@@ -113,6 +114,8 @@ const LearnSkillPage = () => {
           </section>
 
           <PythonHubCard />
+
+          <DockerHubCard />
 
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
