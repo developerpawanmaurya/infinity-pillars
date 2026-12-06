@@ -1,96 +1,100 @@
-import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, Trophy, Star } from 'lucide-react';
+import React from 'react';
 import { STORAGE_KEY, rankFor } from './state/progress.js';
 import { ALL_LEVELS, CHAPTERS } from './data/levels.js';
+import { HubFrame, CardLink, useSaved, useReducedMotion } from '../hub/HubFrame.jsx';
 
-// Timeline Breach card on the /learn-skill hub. It lives beside the game so the
-// hub page only needs one import and one line.
-function useGitProgress() {
-  return useMemo(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!p) return null;
-      const ls = Object.values(p.levels || {});
-      return { solved: ls.filter((l) => l.solved).length, stars: ls.reduce((s, l) => s + (l.stars || 0), 0), rank: rankFor(p.xp || 0).rank.name };
-    } catch {
-      return null;
-    }
-  }, []);
-}
+// Timeline Breach on the /learn-skill hub: the Chronology Bureau's timeline
+// monitor. HEAD travels main, a rescue branch merges back, and the
+// Revisionist's ghost branch flickers in and out of history.
+const chakra = { fontFamily: "'Chakra Petch', system-ui, sans-serif" };
+const MAIN = [40, 120, 200, 300, 400, 480, 560];
 
-// A tiny static commit graph: main, a feature branch, a merge, and a ghost.
-function MiniGraph() {
-  const node = (x, y, c, ghost) => (
-    <g key={`${x}-${y}`}>
-      <circle cx={x} cy={y} r="9" fill="#0A0F22" stroke={c} strokeWidth="3" strokeDasharray={ghost ? '3 3' : undefined} opacity={ghost ? 0.5 : 1} filter={ghost ? undefined : 'url(#hubglow2)'} />
-      <circle cx={x} cy={y} r="3.5" fill={c} opacity={ghost ? 0.5 : 1} />
+function Graph({ reduced }) {
+  const node = (x, y, c, k, ghost) => (
+    <g key={k}>
+      <circle cx={x} cy={y} r="10" fill="#070b1c" stroke={c} strokeWidth="3" strokeDasharray={ghost ? '3 3' : undefined} />
+      <circle cx={x} cy={y} r="4" fill={c} />
     </g>
   );
+  const head = `M${MAIN[0]} 80 ${MAIN.map((x) => `L${x} 80`).join(' ')}`;
   return (
-    <svg viewBox="0 0 360 220" className="absolute inset-0 m-auto w-[88%] h-auto" aria-hidden="true">
+    <svg viewBox="0 0 600 230" className="w-full" aria-hidden="true">
       <defs>
-        <filter id="hubglow2" filterUnits="userSpaceOnUse" x="-40" y="-40" width="440" height="300"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        <filter id="tbglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
       </defs>
-      <path d="M30 70 H330" stroke="#4FE3FF" strokeWidth="3" filter="url(#hubglow2)" />
-      <path d="M90 70 C120 70 110 130 150 130 H240 C280 130 270 70 300 70" stroke="#FF5FD2" strokeWidth="3" fill="none" filter="url(#hubglow2)" />
-      <path d="M150 70 C175 70 170 185 200 185 H250" stroke="#6b7393" strokeWidth="2" strokeDasharray="5 6" fill="none" />
-      {[30, 90, 150, 210, 300].map((x) => node(x, 70, '#4FE3FF'))}
-      {[150, 195, 240].map((x) => node(x, 130, '#FF5FD2'))}
-      {[200, 250].map((x) => node(x, 185, '#6b7393', true))}
-      <g transform="translate(300 42)"><rect x="-44" y="-11" width="88" height="20" rx="10" fill="#4FE3FF" /><text y="4" textAnchor="middle" fontFamily="monospace" fontSize="11" fontWeight="700" fill="#05070f">HEAD → main</text></g>
-      <g transform="translate(240 158)"><rect x="-30" y="-11" width="60" height="20" rx="10" fill="#101834" stroke="#FF5FD2" /><text y="4" textAnchor="middle" fontFamily="monospace" fontSize="11" fill="#FF5FD2">rescue</text></g>
+      <path d={`M40 80 H560`} stroke="#4FE3FF" strokeWidth="3.5" filter="url(#tbglow)" />
+      <path d="M120 80 C160 80 150 150 200 150 H300 C350 150 350 80 400 80" stroke="#FF5FD2" strokeWidth="3.5" fill="none" filter="url(#tbglow)" />
+      <g className="tb-ghost">
+        <path d="M200 80 C230 80 220 205 270 205 H420" stroke="#8a91b4" strokeWidth="2" strokeDasharray="6 6" fill="none" />
+        {[270, 345, 420].map((x) => node(x, 205, '#8a91b4', `g${x}`, true))}
+        <text x="440" y="209" fontSize="12" fill="#8a91b4" fontFamily="Chakra Petch, sans-serif" letterSpacing="2">REVISIONIST?</text>
+      </g>
+      {MAIN.map((x) => node(x, 80, '#4FE3FF', `m${x}`))}
+      {[200, 250, 300].map((x) => node(x, 150, '#FF5FD2', `r${x}`))}
+      <text x="250" y="182" textAnchor="middle" fontSize="12" fill="#FF5FD2" fontFamily="JetBrains Mono, monospace">rescue</text>
+      <g>
+        {!reduced && <animateMotion dur="7s" repeatCount="indefinite" path={head} keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear" />}
+        <g transform={reduced ? `translate(${MAIN[MAIN.length - 1]} 0)` : undefined}>
+          <path d="M0 -12 l-7 -12 h14z" fill="#FFC24F" transform="translate(0 0)" />
+          <rect x="-26" y="-48" width="52" height="20" rx="3" fill="#FFC24F" />
+          <text y="-34" textAnchor="middle" fontSize="12" fontWeight="700" fill="#141005" fontFamily="JetBrains Mono, monospace">HEAD</text>
+        </g>
+      </g>
     </svg>
   );
 }
 
-export default function GitHubCard() {
-  const git = useGitProgress();
+export default function GitHubCard({ className = '' }) {
+  const p = useSaved(STORAGE_KEY, 'levels', 'solved', rankFor);
+  const reduced = useReducedMotion();
+  const eras = CHAPTERS.slice(0, 4).map((c) => (c.era || c.name || '').split('·')[0].trim()).filter(Boolean);
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-      <motion.article
-        initial={{ opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.3 }}
-        className="relative overflow-hidden border border-border bg-[#060914] text-[#E6ECFF] grid lg:grid-cols-[1.1fr_1fr]"
-      >
-        <div className="p-8 md:p-12 flex flex-col">
-          <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-            <span className="text-[#4FE3FF]">Git</span>
-            <span className="text-[#8F9BC4]">Beginner to advanced · {ALL_LEVELS.length} missions · {CHAPTERS.length} eras</span>
-          </div>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Timeline Breach</h2>
-          <p className="mt-6 text-lg leading-relaxed text-[#cdd6f6] max-w-xl">
-            The Revisionist is rewriting history one commit at a time. As the newest agent of the Chronology Bureau, you type real Git commands and watch the timelines split, merge and rewrite themselves live, from your first commit to rebuilding the past with interactive rebase.
+    <HubFrame id="world-git" className={`bg-[#050817] text-[#E6ECFF] min-h-[560px] ${className}`}>
+      <CardLink to="/learn-skill/git" label={`Play Timeline Breach, the Git time travel game${p ? `. ${p.done} of ${ALL_LEVELS.length} missions done` : ''}`} />
+      <style>{`
+        @keyframes tb-glitch {
+          0%, 88%, 100% { text-shadow: 0 0 18px rgba(79,227,255,.45); transform: none }
+          89% { text-shadow: -4px 0 #FF5FD2, 4px 0 #4FE3FF; transform: translateX(2px) skewX(-6deg) }
+          91% { text-shadow: 3px 0 #FF5FD2, -3px 0 #4FE3FF; transform: translateX(-3px) }
+          93% { text-shadow: 0 0 18px rgba(79,227,255,.45); transform: none }
+        }
+        @keyframes tb-ghost { 0%, 100% { opacity: .15 } 45%, 55% { opacity: .9 } 50% { opacity: .3 } }
+        @keyframes tb-spin { to { transform: rotate(360deg) } }
+        .tb-title { animation: tb-glitch 4.5s infinite; }
+        .tb-ghost { animation: tb-ghost 3.6s ease-in-out infinite; }
+        .tb-spin { animation: tb-spin 60s linear infinite; }
+      `}</style>
+      {/* time vortex rings */}
+      <div aria-hidden="true" className="tb-spin absolute -left-40 -bottom-56 h-[560px] w-[560px] rounded-full opacity-50 [background:repeating-conic-gradient(from_0deg,rgba(79,227,255,0.12)_0_2deg,transparent_2deg_12deg)] [mask-image:radial-gradient(circle,transparent_30%,black_31%,black_60%,transparent_70%)]" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,rgba(255,95,210,0.2),transparent_50%),radial-gradient(ellipse_at_0%_100%,rgba(79,227,255,0.18),transparent_55%)]" />
+
+      <div className="relative z-10 flex h-full flex-col p-5 sm:p-8" style={chakra}>
+        <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8F9BC4]">
+          <span>Chronology Bureau · Git</span><span>{ALL_LEVELS.length} missions</span>
+        </div>
+        <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-end">
+          <h2 className="tb-title text-5xl sm:text-6xl font-bold uppercase leading-[0.88] text-white">Timeline<br /><span className="text-[#4FE3FF]">Breach</span></h2>
+          <p className="max-w-[44ch] text-[15px] leading-relaxed text-[#cdd6f6] font-sans sm:justify-self-end">
+            The Revisionist is rewriting history one commit at a time. Type real Git and watch timelines split, merge and rewrite themselves, from your first commit to interactive rebase.
           </p>
-          <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#cdd6f6]">
-            <li>· init, add, commit, status, log</li>
-            <li>· Branches, switch, merges</li>
-            <li>· Merge conflicts, ours and theirs</li>
-            <li>· amend, reset, revert, reflog</li>
-            <li>· rebase, cherry-pick, rebase -i</li>
-            <li>· fetch, pull, push, force-with-lease</li>
-            <li>· stash, tags, bisect</li>
-            <li>· rebase --onto and more</li>
-          </ul>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link to="/learn-skill/git" className="inline-flex items-center gap-2 bg-[#4FE3FF] hover:bg-[#8AF0FF] text-[#031018] px-6 py-3.5 font-bold transition-colors">
-              {git?.solved ? 'Back to the Bureau' : 'Repair the timeline'} <ArrowUpRight className="w-4 h-4" />
-            </Link>
-            {git && (
-              <span className="inline-flex items-center gap-4 text-sm text-[#8F9BC4]">
-                <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#FFC24F]" /> {git.rank}</span>
-                <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#FFC24F]" /> {git.stars}</span>
-                <span>{git.solved}/{ALL_LEVELS.length} missions</span>
-              </span>
-            )}
-          </div>
         </div>
-        <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#1f2a4a] bg-[radial-gradient(ellipse_at_30%_20%,rgba(79,227,255,0.16),transparent_55%),radial-gradient(ellipse_at_80%_90%,rgba(255,95,210,0.16),transparent_50%)]">
-          <MiniGraph />
+
+        <div className="mt-6 flex-1 flex flex-col justify-center">
+          <Graph reduced={reduced} />
+          {eras.length > 0 && (
+            <div className="mt-1 grid gap-2 text-[10px] uppercase tracking-[0.18em] text-[#6d78a3]" style={{ gridTemplateColumns: `repeat(${eras.length}, minmax(0, 1fr))` }}>
+              {eras.map((e) => <span key={e} className="truncate border-t border-[#24305a] pt-2">{e}</span>)}
+            </div>
+          )}
         </div>
-      </motion.article>
-    </section>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-2 [clip-path:polygon(10px_0,100%_0,calc(100%-10px)_100%,0_100%)] bg-[#4FE3FF] px-7 py-3 text-sm font-bold uppercase tracking-[0.18em] text-[#031018] transition-colors group-hover/card:bg-[#8AF0FF]">
+            {p?.done ? 'Back to the Bureau' : 'Repair the timeline'}
+          </span>
+          <span className="text-xs text-[#8F9BC4]">{p ? `${p.rank} · ${p.done}/${ALL_LEVELS.length} · ${p.stars}★` : `${CHAPTERS.length} eras of history`}</span>
+        </div>
+      </div>
+    </HubFrame>
   );
 }

@@ -1,79 +1,91 @@
-import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, Trophy, Star } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { STORAGE_KEY, rankFor } from './state/progress.js';
 import { ALL_LEVELS } from './data/ops.js';
+import { HubFrame, CardLink, useSaved, useReducedMotion } from '../hub/HubFrame.jsx';
 
-// The Cipher Room card on the /learn-skill hub. It lives beside the game so
-// the hub page needs only one import and one line.
-function useRegexProgress() {
-  return useMemo(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!p) return null;
-      const levels = Object.values(p.levels || {});
-      return { solved: levels.filter((l) => l.solved).length, stars: levels.reduce((s, l) => s + (l.stars || 0), 0), rank: rankFor(p.xp || 0).rank.name };
-    } catch {
-      return null;
-    }
-  }, []);
+// Cipher Room on the /learn-skill hub: a listening station. The radar sweeps,
+// the title decrypts itself, and a pattern lights up the hidden orders.
+const tech = { fontFamily: "'Share Tech Mono', ui-monospace, monospace" };
+const TITLE = 'CIPHER ROOM';
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$';
+
+function useDecrypt(reduced) {
+  const [text, setText] = useState(TITLE);
+  useEffect(() => {
+    if (reduced) return undefined;
+    let f = 0;
+    const id = setInterval(() => {
+      f = (f + 1) % 90; // ~4.5s loop: scramble, resolve, hold
+      const solved = Math.min(TITLE.length, Math.max(0, f - 6) / 2);
+      setText(TITLE.split('').map((ch, i) => (ch === ' ' || i < solved ? ch : GLYPHS[(i * 7 + f * 3) % GLYPHS.length])).join(''));
+    }, 50);
+    return () => clearInterval(id);
+  }, [reduced]);
+  return text;
 }
 
-export default function RegexHubCard() {
-  const rx = useRegexProgress();
+// The intercept, split into noise and matches of /[A-Z]{4,}-\d+/g.
+const INTERCEPT = [
+  'xq7 lk2 ', { m: 'BRIDGE-9' }, ' 0300 zzv pp1 mm4 ', { m: 'ORCHID-4' }, ' rr0 ',
+  'vk5 wq0 tq3 ', { m: 'PRAGUE-2' }, ' nn8 wait for the signal 77x',
+];
+
+export default function RegexHubCard({ className = '' }) {
+  const p = useSaved(STORAGE_KEY, 'levels', 'solved', rankFor);
+  const reduced = useReducedMotion();
+  const title = useDecrypt(reduced);
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-      <motion.article
-        initial={{ opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.35 }}
-        className="relative overflow-hidden border border-border bg-[#030807] text-[#d8ffe9] grid lg:grid-cols-[1.1fr_1fr]"
-      >
-        <div className="p-8 md:p-12 flex flex-col">
-          <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-            <span className="text-[#39FF88]">Regex</span>
-            <span className="text-[#7fb79b]">Beginner to advanced · {ALL_LEVELS.length} intercepts</span>
+    <HubFrame id="world-regex" className={`bg-[#030807] text-[#d8ffe9] min-h-[560px] ${className}`}>
+      <CardLink to="/learn-skill/regex" label={`Play Cipher Room, the regex spy game${p ? `. ${p.done} of ${ALL_LEVELS.length} intercepts cracked` : ''}`} />
+      <style>{`
+        @keyframes cr-sweep { to { transform: rotate(360deg) } }
+        @keyframes cr-blip { 0%, 100% { opacity: 0; transform: scale(.6) } 10% { opacity: 1; transform: scale(1.3) } 40% { opacity: .6; transform: scale(1) } }
+        @keyframes cr-hit { 0%, 25% { background: transparent; color: #4f8f70 } 35%, 100% { background: rgba(57,255,136,.18); color: #39FF88; box-shadow: 0 0 0 1px #39FF88 } }
+        .cr-sweep { animation: cr-sweep 4s linear infinite; }
+        .cr-blip { animation: cr-blip 4s ease-out infinite; }
+        .cr-hit { animation: cr-hit 4s ease-out infinite alternate; }
+      `}</style>
+      {/* radar */}
+      <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-[#1d5a3d] [background:repeating-radial-gradient(circle,transparent_0_38px,rgba(57,255,136,0.18)_38px_39px)]">
+        <div className="cr-sweep absolute inset-0 rounded-full [background:conic-gradient(from_0deg,rgba(57,255,136,0.45),transparent_22%)]" />
+        <div className="absolute left-1/2 top-0 h-full w-px bg-[#1d5a3d]" /><div className="absolute top-1/2 left-0 w-full h-px bg-[#1d5a3d]" />
+        <div className="cr-blip absolute left-[30%] top-[62%] h-2.5 w-2.5 rounded-full bg-[#39FF88] shadow-[0_0_12px_#39FF88]" />
+        <div className="cr-blip absolute left-[58%] top-[74%] h-2 w-2 rounded-full bg-[#FF3B5C] shadow-[0_0_12px_#FF3B5C]" style={{ animationDelay: '1.4s' }} />
+      </div>
+      <div aria-hidden="true" className="absolute inset-0 [background:repeating-linear-gradient(180deg,rgba(57,255,136,0.035)_0_1px,transparent_1px_3px)]" />
+
+      <div className="relative z-10 flex h-full flex-col p-5 sm:p-8" style={tech}>
+        <div className="text-[11px] tracking-[0.25em] text-[#FF3B5C]">● INTERCEPT LIVE</div>
+        <div className="mt-1 text-[11px] tracking-[0.25em] text-[#6fa88a]">REGEX · {ALL_LEVELS.length} INTERCEPTS</div>
+        <h2 className="mt-6 text-5xl sm:text-[3.6rem] leading-none tracking-[0.06em] text-[#39FF88] [text-shadow:0_0_16px_rgba(57,255,136,0.55)]" aria-label="Cipher Room">{title}</h2>
+        <p className="mt-4 max-w-[38ch] text-[14px] leading-relaxed text-[#a9d9c0]">
+          A network is hiding orders in the noise. From a listening station, crack each intercept with real regular expressions and find out who is running it.
+        </p>
+
+        <div className="relative mt-6 border border-[#1d5a3d] bg-black/60 p-4">
+          <div className="absolute -top-2.5 left-3 bg-[#030807] px-2 text-[10px] tracking-[0.2em] text-[#6fa88a]">PATTERN</div>
+          <div className="text-lg">
+            <span className="text-[#4f8f70]">/</span><span className="text-[#FF5FA2]">[A-Z]</span><span className="text-[#FFB000]">{'{4,}'}</span><span className="text-white">-</span><span className="text-[#7CF0D0]">\d+</span><span className="text-[#4f8f70]">/</span><span className="text-[#FFB000]">g</span>
           </div>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Cipher Room</h2>
-          <p className="mt-6 text-lg leading-relaxed text-[#c8ead8] max-w-xl">
-            A network called HALCYON is hiding orders in the noise. From a listening station, crack intercepted messages with real regular expressions across eight operations, from Berlin to Station Zero, and find out who is running it.
-          </p>
-          <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#c8ead8]">
-            <li>· Literals, classes, escapes</li>
-            <li>· Quantifiers and \d \w \s</li>
-            <li>· Anchors, \b and flags</li>
-            <li>· Capture and named groups</li>
-            <li>· Greedy vs lazy</li>
-            <li>· Replace with $1 and \1</li>
-            <li>· Lookahead and lookbehind</li>
-            <li>· Unicode and backtracking traps</li>
-          </ul>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link to="/learn-skill/regex" className="inline-flex items-center gap-2 bg-[#39FF88] hover:bg-[#7dffb0] text-[#02140b] px-6 py-3.5 font-bold transition-colors">
-              {rx?.solved ? 'Back to the station' : 'Start listening'} <ArrowUpRight className="w-4 h-4" />
-            </Link>
-            {rx && (
-              <span className="inline-flex items-center gap-4 text-sm text-[#7fb79b]">
-                <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#FFB000]" /> {rx.rank}</span>
-                <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#FFB000]" /> {rx.stars}</span>
-                <span>{rx.solved}/{ALL_LEVELS.length} intercepts</span>
-              </span>
-            )}
+          <div className="mt-3 text-[13px] leading-7 break-words text-[#2f5c47]">
+            {INTERCEPT.map((s, i) => (typeof s === 'string'
+              ? <span key={i}>{s}</span>
+              : <span key={i} className="cr-hit rounded-sm px-0.5" style={{ animationDelay: `${i * 0.25}s` }}>{s.m}</span>))}
           </div>
+          <div className="mt-2 text-[12px] text-[#39FF88]">3 matches · 0.2 ms</div>
         </div>
-        <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#163a2a] bg-[radial-gradient(ellipse_at_50%_50%,rgba(57,255,136,0.14),transparent_65%)] font-mono">
-          <div className="absolute inset-0 p-8 md:p-10 flex flex-col justify-center gap-4 text-[14px]">
-            <div className="text-[11px] tracking-[0.2em] text-[#FF3B5C]">● INTERCEPT 6-6 · DOUBLE VISION</div>
-            <div className="bg-[#020605] border border-[#22553e] p-4 text-[#7fb79b] break-all">TTHHEE  AARRCCHHIIVVIISSTT  IISS  IINN  PPRRAAGGUUEE</div>
-            <div className="bg-[#020605] border border-[#39FF88] p-4 text-lg">
-              <span className="text-[#7fb79b]">/</span><span className="text-white font-bold">(</span><span className="text-[#FF5FA2] font-bold">.</span><span className="text-white font-bold">)</span><span className="text-[#7CF0D0] font-bold underline">\1</span><span className="text-[#7fb79b]">/</span><span className="text-[#FFB000]">g</span>
-              <span className="text-[#FFB000] ml-3">→ $1</span>
-            </div>
-            <div className="text-[#39FF88] text-xl tracking-widest" style={{ textShadow: '0 0 10px rgba(57,255,136,0.6)' }}>THE ARCHIVIST IS IN PRAGUE</div>
-          </div>
+
+        <div className="relative mt-3 flex items-center gap-2 text-[11px] text-[#6fa88a]">
+          <span className="h-3 w-24 bg-[#d8ffe9]/80" /><span>CLEARANCE</span><span className="h-3 w-12 bg-[#d8ffe9]/80" />
         </div>
-      </motion.article>
-    </section>
+
+        <div className="mt-auto pt-6 flex flex-wrap items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-2 bg-[#39FF88] px-5 py-3 text-sm tracking-[0.18em] text-[#02140b] transition-shadow group-hover/card:shadow-[0_0_24px_#39FF88]">
+            ▸ {p?.done ? 'BACK TO THE STATION' : 'START LISTENING'}
+          </span>
+          <span className="text-[11px] text-[#6fa88a]">{p ? `${p.rank} · ${p.done}/${ALL_LEVELS.length} · ${p.stars}★` : 'Berlin → Station Zero'}</span>
+        </div>
+      </div>
+    </HubFrame>
   );
 }
