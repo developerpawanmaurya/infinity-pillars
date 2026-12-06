@@ -1,7 +1,51 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
-// ── Night sky: twinkling stars and slow rising embers ──
+// The Alchemist's Notebook: everything is drawn as if in iron-gall ink on
+// vellum. These are the shared drawing bits: the page's SVG filters, dust
+// in the light, Quill the owl, gold-leaf stars and the potion bottle.
+
+// ── SVG filters used across the game (ink wobble, watercolour bleed) ──
+export function InkDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="at-rough" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="at-rough-lg" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="8" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="at-wash" x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="2" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" result="d" />
+          <feGaussianBlur in="d" stdDeviation="2.2" />
+        </filter>
+        <pattern id="at-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#2B1D12" strokeWidth="0.8" opacity="0.55" />
+        </pattern>
+        <pattern id="at-hatch-x" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="#2B1D12" strokeWidth="0.7" opacity="0.4" />
+          <line x1="0" y1="3.5" x2="7" y2="3.5" stroke="#2B1D12" strokeWidth="0.5" opacity="0.25" />
+        </pattern>
+        <pattern id="at-stipple" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="0.7" fill="#2B1D12" opacity="0.35" />
+          <circle cx="6.5" cy="6" r="0.6" fill="#2B1D12" opacity="0.3" />
+        </pattern>
+        <linearGradient id="at-goldleaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F6E3A1" />
+          <stop offset="40%" stopColor="#C9962E" />
+          <stop offset="65%" stopColor="#F2D37C" />
+          <stop offset="100%" stopColor="#9C6F1C" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+// ── Dust drifting through a shaft of window light ──
 export function Sky({ on = true }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -17,31 +61,21 @@ export function Sky({ on = true }) {
     };
     resize();
     window.addEventListener('resize', resize);
-    const stars = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.2, p: Math.random() * Math.PI * 2, s: 0.4 + Math.random() * 1.6 }));
-    const embers = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), v: 0.0006 + Math.random() * 0.0012, d: Math.random() * Math.PI * 2, r: 0.6 + Math.random() * 1.6 }));
+    const motes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.00025, vy: -0.0001 - Math.random() * 0.0003, r: 0.5 + Math.random() * 1.5, p: Math.random() * 6.28 }));
     let t = 0;
     const draw = () => {
       t += 0.016;
       ctx.clearRect(0, 0, w, h);
-      for (const s of stars) {
-        const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
-        ctx.fillStyle = `rgba(235, 228, 255, ${a})`;
+      for (const m of motes) {
+        m.x += m.vx + Math.sin(t * 0.6 + m.p) * 0.00012;
+        m.y += m.vy;
+        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+        // Brighter inside the diagonal beam of light from the top left.
+        const beam = Math.max(0, 1 - Math.abs((m.x * w - m.y * h * 0.55) - w * 0.18) / (w * 0.22));
+        const a = 0.08 + 0.5 * beam * (0.6 + 0.4 * Math.sin(t * 1.3 + m.p));
+        ctx.fillStyle = `rgba(150, 105, 40, ${a})`;
         ctx.beginPath();
-        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      for (const e of embers) {
-        e.y -= e.v;
-        e.d += 0.02;
-        if (e.y < -0.02) { e.y = 1.02; e.x = Math.random(); }
-        const x = (e.x + Math.sin(e.d) * 0.01) * w;
-        const y = e.y * h;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, e.r * 5);
-        g.addColorStop(0, 'rgba(255, 196, 110, 0.75)');
-        g.addColorStop(1, 'rgba(255, 140, 60, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, e.r * 5, 0, Math.PI * 2);
+        ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
         ctx.fill();
       }
       if (on) raf = requestAnimationFrame(draw);
@@ -52,7 +86,7 @@ export function Sky({ on = true }) {
   return <canvas ref={ref} className="at-sky" aria-hidden="true" />;
 }
 
-// ── Typewriter text (click to finish) ──
+// ── Text written out as if by a quill (click to finish) ──
 export function Typed({ text, speed = 16, className, instant }) {
   const [n, setN] = useState(instant ? text.length : 0);
   useEffect(() => {
@@ -69,56 +103,54 @@ export function Typed({ text, speed = 16, className, instant }) {
   return (
     <span className={className} onClick={() => setN(text.length)}>
       {text.slice(0, n)}
-      {n < text.length && <span className="at-caret">▍</span>}
+      {n < text.length && <span className="at-caret">✒</span>}
     </span>
   );
 }
 
-// ── Quill, the Archmage's owl ──
+// ── Quill, the Archmage's owl, as an ink-and-wash drawing ──
 export function Quill({ size = 64, mood = 'calm' }) {
   return (
     <svg className={`at-quill at-quill--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id="qbody" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#B08A5A" />
-          <stop offset="100%" stopColor="#5C4127" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="32" cy="38" rx="18" ry="21" fill="url(#qbody)" />
-      <path d="M16 22 L20 8 L26 18 Z" fill="#5C4127" />
-      <path d="M48 22 L44 8 L38 18 Z" fill="#5C4127" />
-      <ellipse cx="32" cy="44" rx="11" ry="13" fill="#E9D8B4" opacity="0.85" />
-      <path d="M26 42 q6 3 12 0 M25 47 q7 3 14 0 M27 52 q5 2 10 0" stroke="#B08A5A" strokeWidth="1.2" fill="none" />
-      <circle cx="24.5" cy="28" r="7.5" fill="#F3E9D2" />
-      <circle cx="39.5" cy="28" r="7.5" fill="#F3E9D2" />
-      <g className="at-quill-eyes">
-        <circle cx="24.5" cy="28" r="4.2" fill="#F5C76B" />
-        <circle cx="39.5" cy="28" r="4.2" fill="#F5C76B" />
-        <circle cx="24.5" cy="28" r="2.2" fill="#140F1F" />
-        <circle cx="39.5" cy="28" r="2.2" fill="#140F1F" />
+      <g filter="url(#at-rough)">
+        <ellipse cx="32" cy="39" rx="17" ry="20" fill="#C9A26B" opacity="0.55" />
+        <path d="M15 38 C15 22 22 15 32 15 C42 15 49 22 49 38 C49 52 42 59 32 59 C22 59 15 52 15 38 Z" fill="none" stroke="#2B1D12" strokeWidth="1.6" />
+        <path d="M18 22 L19 9 L27 17 M46 22 L45 9 L37 17" fill="#8A6A44" stroke="#2B1D12" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M24 44 q8 4 16 0 M23 49 q9 4 18 0 M25 54 q7 3 14 0" stroke="#5A4430" strokeWidth="1" fill="none" />
+        <path d="M17 40 q-4 8 2 16 M47 40 q4 8 -2 16" stroke="#2B1D12" strokeWidth="1.2" fill="none" />
+        <circle cx="25" cy="29" r="7.2" fill="#F4EAD3" stroke="#2B1D12" strokeWidth="1.3" />
+        <circle cx="39" cy="29" r="7.2" fill="#F4EAD3" stroke="#2B1D12" strokeWidth="1.3" />
       </g>
-      <path d="M30 32 L34 32 L32 37 Z" fill="#E59A3B" />
-      {mood === 'happy' && <path d="M18 20 q6 -4 12 0 M34 20 q6 -4 12 0" stroke="#3a2a18" strokeWidth="1.6" fill="none" />}
-      {mood === 'worried' && <path d="M18 18 l11 4 M46 18 l-11 4" stroke="#3a2a18" strokeWidth="1.6" fill="none" />}
+      <g className="at-quill-eyes">
+        <circle cx="25" cy="29" r="3.8" fill="#C9962E" />
+        <circle cx="39" cy="29" r="3.8" fill="#C9962E" />
+        <circle cx="25" cy="29" r="2" fill="#1d130b" />
+        <circle cx="39" cy="29" r="2" fill="#1d130b" />
+      </g>
+      <path d="M30 33 L34 33 L32 38 Z" fill="#B4512B" stroke="#2B1D12" strokeWidth="0.8" />
+      {mood === 'happy' && <path d="M18 20 q7 -4 13 0 M33 20 q7 -4 13 0" stroke="#2B1D12" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+      {mood === 'worried' && <path d="M18 18 l11 4 M46 18 l-11 4" stroke="#2B1D12" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
     </svg>
   );
 }
 
-// ── Stars ──
+// ── Gold-leaf stars, pressed into the page ──
 export function Stars({ n = 0, of = 3, size = 14, animate = false }) {
   return (
     <span className="at-stars" aria-label={`${n} of ${of} stars`}>
       {Array.from({ length: of }, (_, i) => (
-        <motion.span
+        <motion.svg
           key={i}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
           className={i < n ? 'is-on' : ''}
-          style={{ fontSize: size }}
-          initial={animate ? { scale: 0, rotate: -90 } : false}
-          animate={animate ? { scale: 1, rotate: 0 } : undefined}
-          transition={{ delay: 0.5 + i * 0.25, type: 'spring', stiffness: 300, damping: 14 }}
+          initial={animate ? { scale: 2.4, rotate: -40, opacity: 0 } : false}
+          animate={animate ? { scale: 1, rotate: 0, opacity: 1 } : undefined}
+          transition={{ delay: 0.5 + i * 0.3, type: 'spring', stiffness: 380, damping: 16 }}
         >
-          ★
-        </motion.span>
+          <path d="M12 2.2l2.9 6.4 7 .8-5.2 4.7 1.5 6.9L12 17.5 5.8 21l1.5-6.9L2.1 9.4l7-.8z" fill={i < n ? 'url(#at-goldleaf)' : 'none'} stroke={i < n ? '#7a5512' : '#8A7356'} strokeWidth="1.2" strokeLinejoin="round" />
+        </motion.svg>
       ))}
     </span>
   );
@@ -140,77 +172,98 @@ export function CountUp({ to, duration = 1100, delay = 0 }) {
   return <>{v.toLocaleString()}</>;
 }
 
-// ── A potion flask that fills with the floor's colour ──
-export function Flask({ color = '#7BE495', fill = 0.7, size = 160, bubbling = true }) {
+// ── A corked potion bottle with a paper label, filling with the floor's pigment ──
+export function Flask({ color = '#3F8A7A', fill = 0.7, size = 160, bubbling = true, label }) {
   const id = React.useId().replace(/:/g, '');
-  const top = 150 - fill * 92;
+  const top = 156 - fill * 96;
+  const body = 'M66 20 h28 v34 c0 6 4 9 10 13 c22 13 34 33 34 55 c0 30 -24 52 -58 52 c-34 0 -58 -22 -58 -52 c0 -22 12 -42 34 -55 c6 -4 10 -7 10 -13 z';
   return (
     <svg className="at-flask" width={size} height={size * 1.15} viewBox="0 0 160 184" aria-hidden="true">
       <defs>
-        <clipPath id={`fc-${id}`}>
-          <path d="M64 18 h32 v40 l40 72 a24 24 0 0 1 -21 36 h-70 a24 24 0 0 1 -21 -36 l40 -72 z" />
-        </clipPath>
-        <linearGradient id={`fl-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.95" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.55" />
-        </linearGradient>
-        <radialGradient id={`fg-${id}`} cx="50%" cy="70%" r="60%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.55" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </radialGradient>
+        <clipPath id={`fc-${id}`}><path d={body} /></clipPath>
       </defs>
-      <ellipse cx="80" cy="130" rx="78" ry="60" fill={`url(#fg-${id})`} />
+      <ellipse cx="80" cy="176" rx="56" ry="6" fill="#2B1D12" opacity="0.15" />
       <g clipPath={`url(#fc-${id})`}>
-        <motion.rect x="0" width="160" height="184" fill={`url(#fl-${id})`} initial={{ y: 184 }} animate={{ y: top }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} />
-        <motion.path
-          d={`M0 ${top} q20 -6 40 0 t40 0 t40 0 t40 0 v8 h-160 z`}
-          fill={color}
-          opacity="0.9"
-          initial={{ x: 0, opacity: 0 }}
-          animate={{ x: [-40, 0], opacity: 0.9 }}
-          transition={{ x: { repeat: Infinity, duration: 2.4, ease: 'linear' }, opacity: { delay: 1.2 } }}
-        />
-        {bubbling && Array.from({ length: 9 }, (_, i) => (
+        <rect width="160" height="184" fill="#F7EFDC" />
+        <motion.rect x="0" width="160" height="184" fill={color} opacity="0.75" filter="url(#at-wash)" initial={{ y: 184 }} animate={{ y: top }} transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }} />
+        {bubbling && Array.from({ length: 8 }, (_, i) => (
           <motion.circle
             key={i}
-            cx={50 + ((i * 37) % 60)}
+            cx={44 + ((i * 29) % 72)}
             cy={170}
             r={2 + (i % 3)}
-            fill="rgba(255,255,255,0.7)"
+            fill="none"
+            stroke="#2B1D12"
+            strokeWidth="0.9"
             initial={{ y: 0, opacity: 0 }}
-            animate={{ y: [0, top + 6 - 170], opacity: [0, 0.9, 0] }}
-            transition={{ duration: 1.6 + (i % 4) * 0.35, repeat: Infinity, delay: 1 + i * 0.27, ease: 'easeIn' }}
+            animate={{ y: [0, top + 8 - 170], opacity: [0, 0.8, 0] }}
+            transition={{ duration: 1.8 + (i % 4) * 0.35, repeat: Infinity, delay: 1.2 + i * 0.3, ease: 'easeIn' }}
           />
         ))}
+        <rect x="0" y="0" width="160" height="184" fill="url(#at-hatch)" opacity="0.18" />
       </g>
-      <path d="M64 18 h32 v40 l40 72 a24 24 0 0 1 -21 36 h-70 a24 24 0 0 1 -21 -36 l40 -72 z" fill="none" stroke="rgba(243,233,210,0.75)" strokeWidth="3" />
-      <rect x="58" y="8" width="44" height="12" rx="3" fill="#8B5E34" stroke="rgba(243,233,210,0.6)" strokeWidth="2" />
-      <path d="M48 120 q-6 14 0 30" stroke="rgba(255,255,255,0.35)" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <g filter="url(#at-rough)">
+        <path d={body} fill="none" stroke="#2B1D12" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M40 104 c-6 12 -6 28 2 40" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.7" />
+        <path d="M60 6 h40 l-3 16 h-34 z" fill="#A47148" stroke="#2B1D12" strokeWidth="2" />
+        <path d="M64 11 h32 M65 16 h30" stroke="#2B1D12" strokeWidth="0.8" opacity="0.5" />
+        {label && (
+          <g>
+            <path d="M38 112 h84 l-4 34 h-76 z" fill="#F4EAD3" stroke="#2B1D12" strokeWidth="1.5" />
+            <text x="80" y="134" textAnchor="middle" className="at-flask-label">{label}</text>
+          </g>
+        )}
+      </g>
     </svg>
   );
 }
 
-// ── A small cauldron that reacts to the last cast ──
-export function Cauldron({ state = 'idle', color = '#5EEAD4', size = 74 }) {
-  const liquid = state === 'fail' ? '#8B5CF6' : state === 'error' ? '#64748B' : color;
-  return (
-    <svg className={`at-cauldron is-${state}`} width={size} height={size} viewBox="0 0 80 80" aria-hidden="true">
-      <g className="at-cauldron-steam">
-        {[0, 1, 2].map((i) => (
-          <path key={i} d={`M${30 + i * 10} 22 q-5 -7 0 -13 q5 -6 0 -12`} stroke={state === 'fail' ? 'rgba(139,92,246,0.6)' : 'rgba(243,233,210,0.35)'} strokeWidth="2.4" fill="none" strokeLinecap="round" style={{ animationDelay: `${i * 0.4}s` }} />
-        ))}
-      </g>
-      <ellipse cx="40" cy="34" rx="28" ry="7" fill={liquid} className="at-cauldron-liquid" />
-      <path d="M12 34 q0 32 28 32 q28 0 28 -32 z" fill="#1d1830" stroke="#3b3355" strokeWidth="2" />
-      <ellipse cx="40" cy="34" rx="29" ry="7" fill="none" stroke="#4b4268" strokeWidth="3" />
-      <path d="M22 64 l-5 10 M58 64 l5 10" stroke="#3b3355" strokeWidth="4" strokeLinecap="round" />
-      {state === 'pass' && [0, 1, 2, 3].map((i) => <circle key={i} className="at-spark" cx={26 + i * 9} cy={30} r={2} fill={color} style={{ animationDelay: `${i * 0.15}s` }} />)}
-    </svg>
-  );
-}
-
-// ── An alchemical sigil per trial slot ──
+// ── Roman numeral seal per trial slot ──
 const SIGILS = ['I', 'II', 'III', 'IV', 'V'];
 export function Sigil({ index, big }) {
-  return <span className={`at-sigil${big ? ' is-big' : ''}`}>{big ? '✦' : SIGILS[index % SIGILS.length]}</span>;
+  return <span className={`at-sigil${big ? ' is-big' : ''}`}>{big ? '✠' : SIGILS[index % SIGILS.length]}</span>;
+}
+
+// ── A wax seal (used for badges and the gilded mark) ──
+export function WaxSeal({ size = 56, color = '#A3261C', children, pressed = true }) {
+  const id = React.useId().replace(/:/g, '');
+  const blob = useMemo(() => {
+    const pts = [];
+    for (let i = 0; i < 18; i += 1) {
+      const a = (i / 18) * Math.PI * 2;
+      const r = 26 + ((i * 37) % 5) - (i % 3 === 0 ? 2.5 : 0);
+      pts.push(`${(32 + Math.cos(a) * r).toFixed(1)},${(32 + Math.sin(a) * r).toFixed(1)}`);
+    }
+    return `M${pts.join(' L')} Z`;
+  }, []);
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={`at-wax${pressed ? '' : ' is-unpressed'}`} aria-hidden="true">
+      <defs>
+        <radialGradient id={`wx-${id}`} cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.35" />
+          <stop offset="45%" stopColor={color} stopOpacity="1" />
+          <stop offset="100%" stopColor="#2B1D12" stopOpacity="0.55" />
+        </radialGradient>
+      </defs>
+      <path d={blob} fill={pressed ? color : '#D9C9A6'} filter="url(#at-rough)" />
+      <path d={blob} fill={pressed ? `url(#wx-${id})` : 'none'} stroke={pressed ? 'none' : '#8A7356'} strokeDasharray={pressed ? undefined : '3 3'} />
+      <circle cx="32" cy="32" r="17" fill="none" stroke={pressed ? 'rgba(0,0,0,0.35)' : '#8A7356'} strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="15.5" fill="none" stroke={pressed ? 'rgba(255,255,255,0.22)' : 'none'} strokeWidth="0.8" />
+      <foreignObject x="14" y="14" width="36" height="36">
+        <div className="at-wax-inner">{children}</div>
+      </foreignObject>
+    </svg>
+  );
+}
+
+// ── A printer's flourish to divide sections ──
+export function Fleuron({ className = '' }) {
+  return (
+    <svg className={`at-fleuron ${className}`} viewBox="0 0 160 14" aria-hidden="true">
+      <path d="M2 7 H62 M98 7 H158" stroke="currentColor" strokeWidth="0.9" />
+      <path d="M68 7 c4 -6 9 -6 12 0 c3 6 8 6 12 0 M80 7 c-3 -5 -3 -5 0 -6 c3 1 3 1 0 6 c-3 5 -3 5 0 6 c3 -1 3 -1 0 -6" stroke="currentColor" strokeWidth="1" fill="none" />
+      <circle cx="64" cy="7" r="1.4" fill="currentColor" />
+      <circle cx="96" cy="7" r="1.4" fill="currentColor" />
+    </svg>
+  );
 }
