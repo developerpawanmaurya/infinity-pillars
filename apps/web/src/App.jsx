@@ -59,6 +59,7 @@ const LearnSkillPage = lazy(() => import('./pages/learn-skill/LearnSkillPage.jsx
 const DataNoirPage = lazy(() => import('./pages/learn-skill/sql/DataNoirPage.jsx'));
 const HypergrowthPage = lazy(() => import('./pages/learn-skill/system-design/HypergrowthPage.jsx'));
 const AlchemistPage = lazy(() => import('./pages/learn-skill/python/AlchemistPage.jsx'));
+const HalcyonPage = lazy(() => import('./pages/learn-skill/linux/HalcyonPage.jsx'));
 const DungeonPage = lazy(() => import('./pages/learn-skill/dsa/DungeonPage.jsx'));
 const TimelineBreachPage = lazy(() => import('./pages/learn-skill/git/TimelineBreachPage.jsx'));
 const ByteStreetPage = lazy(() => import('./pages/learn-skill/javascript/ByteStreetPage.jsx'));
@@ -106,6 +107,7 @@ function RoutedContent() {
                     <Route path="/learn-skill/sql" element={<Suspense fallback={<GameFallback />}><DataNoirPage /></Suspense>} />
                     <Route path="/learn-skill/system-design" element={<Suspense fallback={<GameFallback />}><HypergrowthPage /></Suspense>} />
                     <Route path="/learn-skill/python" element={<Suspense fallback={<GameFallback />}><AlchemistPage /></Suspense>} />
+                    <Route path="/learn-skill/linux" element={<Suspense fallback={<GameFallback />}><HalcyonPage /></Suspense>} />
                     <Route path="/learn-skill/dsa" element={<Suspense fallback={<GameFallback />}><DungeonPage /></Suspense>} />
                     <Route path="/learn-skill/git" element={<Suspense fallback={<GameFallback />}><TimelineBreachPage /></Suspense>} />
                     <Route path="/learn-skill/javascript" element={<Suspense fallback={<GameFallback />}><ByteStreetPage /></Suspense>} />

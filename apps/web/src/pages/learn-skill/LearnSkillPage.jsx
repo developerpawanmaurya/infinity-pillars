@@ -10,6 +10,7 @@ import { ALL_CASES } from './sql/data/cases.js';
 import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
 import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
 import PythonHubCard from './python/HubCard.jsx';
+import LinuxHubCard from './linux/HubCard.jsx';
 import DsaHubCard from './dsa/HubCard.jsx';
 import GitHubCard from './git/HubCard.jsx';
 import JavaScriptHubCard from './javascript/HubCard.jsx';
@@ -204,6 +205,7 @@ const LearnSkillPage = () => {
             </motion.article>
           </section>
           <PythonHubCard />
+          <LinuxHubCard />
           <DsaHubCard />
           <JavaScriptHubCard />
           <RegexHubCard />
