@@ -89,6 +89,13 @@ function behaviourFor(w, c) {
     if (app.kind === 'shell' || app.kind === 'none') return { kind: 'crash', logs: [`exec: "${first}": executable file not found in $PATH`], cmdline: cmd };
   }
   if (app.kind === 'oneshot') return { kind: 'exit', logs: app.output };
+  const htmlMount = c.mounts.find((m) => m.target === '/usr/share/nginx/html' || m.target === '/usr/local/apache2/htdocs');
+  if (app.kind === 'web' && htmlMount) {
+    const base = String(htmlMount.source).replace(/^\.\//, '').replace(/\/$/, '').split('/').pop();
+    const e = (w.context || []).find((x) => x.path === base);
+    const banner = e ? (e.content || `<h1>${base}</h1>`) : '<html><head><title>403 Forbidden</title></head></html>';
+    return { kind: 'web', port: app.port, banner, logs: app.logs || [], mountedSite: !!e };
+  }
   if (app.kind === 'shell') return c.interactive ? { kind: 'idle', logs: [] } : { kind: 'exit', logs: [] };
   if (app.kind === 'none') return { kind: 'crash', logs: ['docker: Error response from daemon: no command specified.'] };
   if (app.crash) return { kind: 'crash', logs: [app.crash] };
@@ -101,14 +108,16 @@ export function startContainer(w, c) {
   let b = behaviourFor(w, c);
   const img = w.images[c.image];
   const connects = img?.built ? img.appSpec?.connectsEnv : img?.app?.connectsEnv;
+  const appMem = img?.built ? img.appSpec?.mem : img?.app?.mem;
+  if (b.kind === 'web' && appMem && c.memory && c.memory < appMem) b = { kind: 'crash', logs: ['Killed', `  (OOMKilled: the app needs about ${appMem} MiB but the container is limited to ${Math.round(c.memory)} MiB)`], oom: true };
   if (b.kind === 'web' && connects) {
     const host = c.env[connects];
     const r = host ? resolveFrom(w, c, host) : { error: null };
     const t = r.target;
     if (!host) b = { kind: 'crash', logs: [`FATAL: environment variable ${connects} is required`] };
     else if (!t) b = { kind: 'crash', logs: [`Error: getaddrinfo ENOTFOUND ${host}`, r.error ? `  (${r.error})` : `  (no container called "${host}" on this container's networks)`] };
-    else if (t.status !== 'running' || t.behaviour?.kind !== 'web') b = { kind: 'crash', logs: [`Error: connect ECONNREFUSED ${host}:5432  (${host} is not up yet: start it first, or use depends_on)`] };
-    else b = { ...b, logs: [...(b.logs || []), `connected to database at ${host}`] };
+    else if (t.status !== 'running' || t.behaviour?.kind !== 'web') b = { kind: 'crash', logs: [`Error: connect ECONNREFUSED ${host}  (${host} is not up yet: start it first, or use depends_on)`] };
+    else b = { ...b, logs: [...(b.logs || []), `connected to ${host}`] };
   }
   c.behaviour = b;
   c.startedAt = w.seq;
@@ -122,7 +131,9 @@ export function startContainer(w, c) {
     if (hc && b.kind === 'web') c.health = healthOf(w, c, hc);
   } else {
     c.status = 'exited';
-    c.exitCode = b.kind === 'exit' ? 0 : 1;
+    c.exitCode = b.kind === 'exit' ? 0 : b.oom ? 137 : 1;
+    c.oom = !!b.oom;
+    if (b.oom) w.flags.oom = true;
     if (b.kind === 'crash' && ['always', 'unless-stopped', 'on-failure'].includes(c.restart)) {
       c.status = 'restarting';
     }
@@ -459,6 +470,7 @@ function execInside(w, c, argv, out) {
       if (!store.tables[ins[1]]) { out.push(err(`ERROR:  relation "${ins[1]}" does not exist`)); return; }
       const n = (sql.match(/\(/g) || []).length - 1 || 1;
       store.tables[ins[1]].rows += Math.max(1, n);
+      w.writes.push({ table: ins[1], container: c.id });
       out.push(line(`INSERT 0 ${Math.max(1, n)}`));
       return;
     }
@@ -466,7 +478,7 @@ function execInside(w, c, argv, out) {
       const t = store.tables[sel[1]];
       if (!t) { out.push(err(`ERROR:  relation "${sel[1]}" does not exist`)); w.flags.lostData = true; return; }
       out.push(line(' count '), line('-------'), line(String(t.rows).padStart(6)), line(`(1 row)`));
-      w.reads.push({ table: sel[1], rows: t.rows, container: c.name });
+      w.reads.push({ table: sel[1], rows: t.rows, container: c.name, id: c.id });
       return;
     }
     out.push(line('?column?'), line('----------'), line('        1'), line('(1 row)'));
@@ -512,9 +524,10 @@ export function hostCurl(w, url, out) {
   const m = String(url || '').match(/^(?:https?:\/\/)?([\w.-]+)(?::(\d+))?(\/\S*)?$/);
   if (!m) { out.push(err('curl: (3) URL rejected: Malformed input to a URL function')); return; }
   const [, host, portS, path = '/'] = m;
-  if (w.kube && host !== 'localhost' && host !== '127.0.0.1') return 'kube';
-  if (host !== 'localhost' && host !== '127.0.0.1' && host !== '0.0.0.0') { out.push(err(`curl: (6) Could not resolve host: ${host}`)); return; }
   const port = portS ? parseInt(portS, 10) : 80;
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
+  if (w.kube && (!local || (w.kube.forwards.some((f) => f.local === port) && !w.containers.some((x) => x.status === 'running' && x.ports.some((p) => p.host === port))))) return 'kube';
+  if (!local) { out.push(err(`curl: (6) Could not resolve host: ${host}`)); return; }
   const c = w.containers.find((x) => x.status === 'running' && x.ports.some((p) => p.host === port));
   if (!c) {
     out.push(err(`curl: (7) Failed to connect to localhost port ${port}: Connection refused`));
@@ -741,7 +754,7 @@ function cmdPrune(w, args, out, what) {
   w.flags.pruned = true;
 }
 
-const DOCKER_CMDS = ['run', 'ps', 'stop', 'start', 'restart', 'kill', 'rm', 'logs', 'exec', 'images', 'image', 'pull', 'build', 'tag', 'push', 'login', 'logout', 'network', 'volume', 'inspect', 'history', 'rmi', 'system', 'container', 'version', 'info', 'compose', 'stats', 'top', 'help', 'port'];
+const DOCKER_CMDS = ['run', 'ps', 'stop', 'start', 'restart', 'kill', 'rm', 'logs', 'exec', 'images', 'image', 'pull', 'build', 'tag', 'push', 'login', 'logout', 'network', 'volume', 'inspect', 'history', 'rmi', 'system', 'container', 'version', 'info', 'compose', 'stats', 'top', 'help', 'port', 'update'];
 
 export function dockerCli(w, args, out, compose) {
   const [sub, ...rest] = args;
@@ -789,6 +802,20 @@ export function dockerCli(w, args, out, compose) {
     case 'version': out.push(line('Client: Docker Engine - Community'), line(' Version:           27.3.1'), line('Server: Docker Engine - Community'), line(' Engine:'), line('  Version:          27.3.1')); return undefined;
     case 'info': out.push(line(`Containers: ${w.containers.length}`), line(` Running: ${w.containers.filter((c) => c.status === 'running').length}`), line(`Images: ${Object.keys(w.images).length}`), line('Server Version: 27.3.1'), line('Operating System: Port Meridian Dock OS')); return undefined;
     case 'compose': if (compose) return compose(w, rest, out); out.push(err('docker compose is not available on this pier yet')); return undefined;
+    case 'update': {
+      const { flags, pos } = parseFlags(rest, { valueFlags: new Set(['restart', 'memory', 'cpus']), aliases: { m: 'memory' } });
+      if (!pos.length) { out.push(err('"docker update" requires at least 1 argument.')); return undefined; }
+      for (const k of pos) {
+        const c = findContainer(w, k);
+        if (!c) { out.push(err(`Error response from daemon: No such container: ${k}`)); continue; }
+        if (flags.restart) { if (!/^(no|always|unless-stopped|on-failure(:\d+)?)$/.test(flags.restart)) { out.push(err(`invalid restart policy ${flags.restart}`)); continue; } c.restart = flags.restart; }
+        if (flags.memory) c.memory = parseMem(flags.memory);
+        if (flags.cpus) c.cpus = parseFloat(flags.cpus);
+        w.flags.updated = true;
+        out.push(line(k));
+      }
+      return undefined;
+    }
     case 'port': { const c = findContainer(w, rest[0]); if (!c) { out.push(err(`Error: No such container: ${rest[0]}`)); return undefined; } c.ports.forEach((p) => out.push(line(`${p.cont}/tcp -> 0.0.0.0:${p.host}`))); return undefined; }
     case 'stats': out.push(...table(['NAME', 'CPU %', 'MEM USAGE / LIMIT'], w.containers.filter((c) => c.status === 'running').map((c) => [c.name, '0.42%', `${c.behaviour?.kind === 'web' ? 38 : 2}MiB / ${c.memory ? `${Math.round(c.memory)}MiB` : '7.6GiB'}`]))); return undefined;
     case 'top': { const c = findContainer(w, rest[0]); if (!c || c.status !== 'running') { out.push(err('Error: container is not running')); return undefined; } out.push(...table(['PID', 'USER', 'CMD'], [['1', w.images[c.image]?.built?.config.user || 'root', c.behaviour?.pid1 || c.behaviour?.cmdline || 'entrypoint']])); return undefined; }

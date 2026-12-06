@@ -528,6 +528,12 @@ export function runtimeOf(image, app, overrideCmd) {
   const shellForm = !overrideCmd?.length && ((cfg.cmd && !cfg.cmd.exec && !cfg.entrypoint) || (cfg.entrypoint && !cfg.entrypoint.exec));
   const res = { cmdline, shellForm, pid1: shellForm ? '/bin/sh' : argv[0] };
   const facts = image.facts;
+  if (app?.static && String(cfg.base).startsWith('nginx') && (!argv.length || argv[0] === 'nginx')) {
+    const root = '/usr/share/nginx/html';
+    const has = Object.keys(image.fs).some((p) => (p === root || p.startsWith(`${root}/`)) && (image.fs[p].kind === 'build' || p.endsWith('index.html')));
+    if (!has) return { ...res, kind: 'web', port: 80, banner: '<h1>Welcome to nginx!</h1>', logs: ['nginx: start worker processes'], wrongContent: true };
+    return { ...res, kind: 'web', port: 80, banner: app.banner, health: app.health, logs: ['nginx: start worker processes'] };
+  }
   if (!argv.length) {
     if (facts.runtimes.includes('node') && !facts.runtimes.includes('npm')) return { ...res, kind: 'crash', logs: ['(no CMD: distroless node starts with no script)'] };
     if (facts.runtimes.includes('node')) return { ...res, kind: 'exit', logs: ['Welcome to Node.js v20.18.0. (no CMD: the REPL starts, sees no terminal, and exits)'] };
@@ -565,11 +571,11 @@ export function runtimeOf(image, app, overrideCmd) {
     if (!b) return { ...res, kind: 'crash', logs: [`exec ${argv[0]}: no such file or directory  (copy the compiled binary into the final stage)`] };
   }
   if (app.needsDeps) {
+    if (image.hostNodeModules && !image.deps && app.lang === 'node') return { ...res, kind: 'crash', logs: ['Error: invalid ELF header', '    at Module._extensions..node (node:internal/modules/cjs/loader)', '  (node_modules was copied from a Mac/Windows laptop: install inside the image with RUN npm ci, and add node_modules to .dockerignore)'] };
     if (!image.deps) {
       if (app.lang === 'node') return { ...res, kind: 'crash', logs: ['node:internal/modules/cjs/loader:1228', `Error: Cannot find module '${app.depName || 'express'}'`, 'Require stack:', `- ${cfg.workdir}/${app.entry}`, '  (dependencies were never installed in the image: RUN npm ci)'] };
       return { ...res, kind: 'crash', logs: ['Traceback (most recent call last):', `  File "${cfg.workdir}/${app.entry}", line 1, in <module>`, `ModuleNotFoundError: No module named '${app.depName || 'flask'}'`, '  (RUN pip install -r requirements.txt)'] };
     }
-    if (image.hostNodeModules && !image.deps) return { ...res, kind: 'crash', logs: ['Error: invalid ELF header (node_modules was copied from a Mac/Windows laptop)'] };
   }
   if (app.static) {
     const root = '/usr/share/nginx/html';

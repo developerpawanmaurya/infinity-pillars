@@ -39,7 +39,7 @@ export const REGISTRY = {
   traefik: { tags: { latest: 180, 'v3.2': 180 }, app: web(80, '404 page not found', { logs: ['Configuration loaded from flags.'] }), color: '#24A1C1' },
   // Port Meridian's own private registry (used by the fleet levels).
   'meridian/shop': { tags: { '1.0': 96, '1.1': 97, '2.0': 98 }, app: web(8080, 'Meridian Shop v1.0', { health: '/healthz', cpu: 0.25 }), versions: { '1.1': { banner: 'Meridian Shop v1.1' }, '2.0': { crash: 'panic: config key "PAYMENT_URL" not set' } }, color: '#F2B134' },
-  'meridian/api': { tags: { '1.0': 84, '1.4': 85 }, app: web(3000, '{"service":"api","ok":true}', { health: '/health', cpu: 0.2, connectsEnv: 'DB_HOST' }), color: '#E58E26' },
+  'meridian/api': { tags: { '1.0': 84, '1.4': 85 }, app: web(3000, '{"service":"api","ok":true}', { health: '/health', cpu: 0.2, connectsEnv: 'DB_HOST', needsEnv: ['DB_PASSWORD'], failLogs: ['FATAL: DB_PASSWORD is not set: the api cannot log in to the database'] }), color: '#E58E26' },
   'meridian/tracker': { tags: { '1.0': 64 }, app: web(9000, 'Tracker: 1,204 vessels in range', { health: '/ready', cpu: 0.4, mem: 300 }), color: '#22B5A3' },
   'meridian/ledger': { tags: { '1.0': 70 }, app: { kind: 'oneshot', output: ['Reconciling manifests... 3,112 entries', 'Ledger balanced. Exiting.'] }, color: '#8E7CC3' },
 };

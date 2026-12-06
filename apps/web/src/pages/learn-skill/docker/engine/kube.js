@@ -553,6 +553,7 @@ function findPod(k8s, ns, ref) {
     if (kind === 'Pod') return get(k8s, 'Pod', ns, n);
     const o = get(k8s, kind, ns, n);
     if (!o) return null;
+    if (kind === 'Job') return list(k8s, 'Pod', ns).find((p) => p.metadata.owner === `Job/${n}`) || null;
     const sel = o.spec.selector?.matchLabels || o.spec.selector;
     return list(k8s, 'Pod', ns).find((p) => matches(p.metadata.labels, sel) && p.status.phase === 'Running') || list(k8s, 'Pod', ns).find((p) => matches(p.metadata.labels, sel)) || null;
   }
