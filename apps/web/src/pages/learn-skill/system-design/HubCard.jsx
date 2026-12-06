@@ -49,7 +49,7 @@ export default function HypergrowthHubCard({ className = '' }) {
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(175,234,0,0.14),transparent_50%)]" />
 
       <div className="relative z-10 flex h-full flex-col p-5 sm:p-8" style={mono}>
-        <div className="flex items-center justify-between text-[11px] text-[#8693ab]">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-[#8693ab]">
           <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#AFEA00] shadow-[0_0_10px_#AFEA00] animate-pulse" /> glimmer-prod · LIVE</span>
           <span>system design · {LEVELS.length} levels</span>
         </div>

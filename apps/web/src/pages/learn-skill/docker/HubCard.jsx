@@ -86,10 +86,10 @@ export default function DockerHubCard({ className = '' }) {
   const p = useSaved(STORAGE_KEY, 'levels', 'solved', rankFor);
   const reduced = useReducedMotion();
   return (
-    <HubFrame id="world-docker" className={`bg-[#06182c] text-[#E6EEF5] min-h-[520px] md:min-h-[480px] ${className}`}>
+    <HubFrame id="world-docker" className={`bg-[#06182c] text-[#E6EEF5] md:min-h-[480px] flex flex-col ${className}`}>
       <CardLink to="/learn-skill/docker" label={`Play Harbor Command, the Docker and Kubernetes game${p ? `. ${p.done} of ${ALL_LEVELS.length} contracts done` : ''}`} />
-      <div className="absolute inset-x-0 bottom-0 top-[42%] md:top-0"><Harbor reduced={reduced} /></div>
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#081a33_0%,#081a33_38%,transparent_62%)] md:bg-[linear-gradient(90deg,#081a33_0%,rgba(8,26,51,0.92)_34%,transparent_60%)]" />
+      <div aria-hidden="true" className="hidden md:block absolute inset-0"><Harbor reduced={reduced} /></div>
+      <div aria-hidden="true" className="hidden md:block absolute inset-0 bg-[linear-gradient(90deg,#081a33_0%,rgba(8,26,51,0.92)_34%,transparent_60%)]" />
 
       <div className="relative z-10 flex h-full max-w-[520px] flex-col p-5 sm:p-8 md:p-10">
         <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.25em]">
@@ -112,6 +112,7 @@ export default function DockerHubCard({ className = '' }) {
           <span className="text-xs text-[#8DA4B8]">{p ? `${p.rank} · ${p.done}/${ALL_LEVELS.length} · ${p.stars}★` : 'docker run → RBAC'}</span>
         </div>
       </div>
+      <div aria-hidden="true" className="md:hidden relative h-64 -mt-6"><Harbor reduced={reduced} /></div>
     </HubFrame>
   );
 }

@@ -65,8 +65,8 @@ export default function PythonHubCard({ className = '' }) {
       <svg className="absolute inset-0 h-full w-full" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
         {STARS.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r * 0.22} fill="#fff" className="atw-star" style={{ animationDelay: `${s.d}s` }} />)}
       </svg>
-      <div aria-hidden="true" className="absolute right-8 top-24 h-14 w-14 rounded-full bg-[#F6E7B8] shadow-[0_0_60px_10px_rgba(246,231,184,0.25)]">
-        <div className="absolute left-3 -top-1 h-14 w-14 rounded-full bg-[#0d0927]" />
+      <div aria-hidden="true" className="absolute right-6 top-[44%] h-12 w-12 rounded-full bg-[#F6E7B8] shadow-[0_0_60px_10px_rgba(246,231,184,0.25)]">
+        <div className="absolute left-3 -top-1 h-12 w-12 rounded-full bg-[#150d36]" />
       </div>
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(ellipse_at_50%_100%,rgba(245,199,107,0.22),transparent_70%)]" />
 

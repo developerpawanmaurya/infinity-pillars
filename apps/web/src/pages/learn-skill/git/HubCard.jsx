@@ -70,7 +70,7 @@ export default function GitHubCard({ className = '' }) {
 
       <div className="relative z-10 flex h-full flex-col p-5 sm:p-8" style={chakra}>
         <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8F9BC4]">
-          <span>Chronology Bureau · Git</span><span>{ALL_LEVELS.length} missions</span>
+          <span><span className="hidden sm:inline">Chronology Bureau · </span>Git</span><span>{ALL_LEVELS.length} missions</span>
         </div>
         <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-end">
           <h2 className="tb-title text-5xl sm:text-6xl font-bold uppercase leading-[0.88] text-white">Timeline<br /><span className="text-[#4FE3FF]">Breach</span></h2>
