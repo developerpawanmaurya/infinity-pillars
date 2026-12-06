@@ -6,6 +6,7 @@ import editModeDevPlugin from './plugins/visual-editor/vite-plugin-edit-mode.js'
 import selectionModePlugin from './plugins/selection-mode/vite-plugin-selection-mode.js';
 import iframeRouteRestorationPlugin from './plugins/vite-plugin-iframe-route-restoration.js';
 import pocketbaseAuthPlugin from './plugins/vite-plugin-pocketbase-auth.js';
+import pyodidePlugin from './plugins/vite-plugin-pyodide.js';
 
 import { readFileSync } from 'node:fs';
 
@@ -292,6 +293,7 @@ export default defineConfig({
 	plugins: [
 		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), selectionModePlugin(), iframeRouteRestorationPlugin(), pocketbaseAuthPlugin()] : []),
 		react(),
+		pyodidePlugin(),
 		addTransformIndexHtml
 	],
 	server: {

@@ -1,3 +1,9 @@
+# Python skill game: the Pyodide runtime is a .wasm module and a .mjs loader.
+<IfModule mod_mime.c>
+	AddType application/wasm .wasm
+	AddType text/javascript .mjs
+</IfModule>
+
 <IfModule mod_dir.c>
 	DirectorySlash Off
 </IfModule>

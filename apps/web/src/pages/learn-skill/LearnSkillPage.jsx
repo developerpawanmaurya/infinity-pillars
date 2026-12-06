@@ -9,11 +9,11 @@ import { STORAGE_KEY, rankFor } from './sql/state/progress.js';
 import { ALL_CASES } from './sql/data/cases.js';
 import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
 import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
+import PythonHubCard from './python/HubCard.jsx';
 
 // Skill games hub. SQL is live; the rest are announced so the page reads as a
 // growing series rather than a single game.
 const UPCOMING = [
-  { slug: 'python', name: 'Python', title: 'Night Train', blurb: 'Script your way across a continent-spanning train heist, one function at a time.', tag: 'Coming soon' },
   { slug: 'regex', name: 'Regex', title: 'Cipher Room', blurb: 'Crack intercepted messages with patterns before the signal fades.', tag: 'Coming soon' },
   { slug: 'git', name: 'Git', title: 'Timeline Breach', blurb: 'Branch, merge and rebase to repair a history that someone rewrote.', tag: 'Coming soon' },
 ];
@@ -199,6 +199,7 @@ const LearnSkillPage = () => {
               </div>
             </motion.article>
           </section>
+          <PythonHubCard />
 
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
