@@ -1,91 +1,77 @@
-import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, Trophy, Star } from 'lucide-react';
+import React from 'react';
 import { STORAGE_KEY, rankFor } from './state/progress.js';
 import { ALL_LEVELS, SHOPS } from './data/shops.js';
+import { HubFrame, CardLink, useSaved } from '../hub/HubFrame.jsx';
 
-// The Byte Street card on the /learn-skill hub. It lives beside the game so the
-// hub page only needs one import and one line.
-function useJsProgress() {
-  return useMemo(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!p) return null;
-      const levels = Object.values(p.levels || {});
-      return { solved: levels.filter((t) => t.solved).length, stars: levels.reduce((s, t) => s + (t.stars || 0), 0), rank: rankFor(p.xp || 0).rank.name };
-    } catch {
-      return null;
-    }
-  }, []);
-}
+// Byte Street on the /learn-skill hub: a rainy neon street at night. The big
+// sign buzzes with one dead letter, and half the shopfronts are glitched.
+const neon = { fontFamily: "'Tilt Neon', system-ui, sans-serif" };
+const glow = (c) => ({ color: c, textShadow: `0 0 4px ${c}, 0 0 14px ${c}, 0 0 34px ${c}88` });
+const ERRORS = ['TypeError', 'undefined', 'NaN', '404'];
 
-function MiniStreet() {
+export default function JavaScriptHubCard({ className = '' }) {
+  const p = useSaved(STORAGE_KEY, 'levels', 'solved', rankFor);
+  const shops = SHOPS.slice(0, 4);
   return (
-    <div className="absolute inset-0 flex items-end justify-center gap-2 px-6 pb-10" aria-hidden="true">
-      {SHOPS.slice(0, 5).map((s, i) => {
-        const lit = i < 2;
-        return (
-          <div key={s.id} className="flex flex-col items-center" style={{ width: 70 }}>
-            <div className="w-full text-center text-[10px] font-bold uppercase tracking-wider py-1 border truncate" style={{ color: lit ? s.color : '#4b4f7a', borderColor: lit ? s.color : '#2c2f5c', textShadow: lit ? `0 0 8px ${s.color}` : 'none', boxShadow: lit ? `0 0 12px ${s.color}55` : 'none' }}>{s.name}</div>
-            <div className="w-full" style={{ height: 10, background: `repeating-linear-gradient(90deg, ${lit ? s.color : '#2c2f5c'} 0 8px, #11132a 8px 16px)` }} />
-            <div className="w-full flex items-center justify-center font-mono text-[10px]" style={{ height: 90 + (i % 2) * 24, background: '#15172f', border: '1px solid #2c2f5c', color: lit ? '#7CFF4F' : '#FF5C7A' }}>
-              <span style={{ fontSize: 22 }}>{s.emoji}</span>
-            </div>
-            <div className="mt-1 font-mono text-[9px]" style={{ color: lit ? '#7CFF4F' : '#FF5C7A' }}>{lit ? 'OPEN' : 'ERR'}</div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+    <HubFrame id="world-javascript" className={`bg-[#090a18] text-[#E6E8FF] min-h-[560px] ${className}`}>
+      <CardLink to="/learn-skill/javascript" label={`Play Byte Street, the JavaScript website repair game${p ? `. ${p.done} of ${ALL_LEVELS.length} repairs done` : ''}`} />
+      <style>{`
+        @keyframes bs-buzz { 0%, 18%, 22%, 62%, 64%, 100% { opacity: 1 } 20%, 63% { opacity: .15 } }
+        @keyframes bs-dead { 0%, 70%, 74%, 100% { opacity: .18 } 72% { opacity: .9 } }
+        @keyframes bs-rain { to { background-position: 0 220px } }
+        @keyframes bs-glitch { 0%, 92%, 100% { transform: none } 93% { transform: translateX(-3px) skewX(8deg) } 95% { transform: translateX(3px) } }
+        .bs-buzz { animation: bs-buzz 4s infinite; }
+        .bs-dead { animation: bs-dead 3.2s infinite; }
+        .bs-rain { animation: bs-rain .7s linear infinite; }
+        .bs-glitch { animation: bs-glitch 2.8s infinite; }
+      `}</style>
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_10%,rgba(224,38,159,0.28),transparent_55%),radial-gradient(ellipse_at_80%_30%,rgba(125,249,255,0.16),transparent_50%)]" />
+      <div aria-hidden="true" className="bs-rain absolute inset-0 opacity-30 [background-image:repeating-linear-gradient(100deg,transparent_0_22px,rgba(180,200,255,0.5)_22px_23px,transparent_23px_61px)] [background-size:100%_220px] [mask-image:linear-gradient(180deg,black,transparent_85%)]" />
 
-export default function JavaScriptHubCard() {
-  const js = useJsProgress();
-  return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-      <motion.article
-        initial={{ opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.3 }}
-        className="relative overflow-hidden border border-border bg-[#0A0B1A] text-[#E6E8FF] grid lg:grid-cols-[1.1fr_1fr]"
-      >
-        <div className="p-8 md:p-12 flex flex-col">
-          <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-            <span className="text-[#FFE14F]">JavaScript</span>
-            <span className="text-[#9AA0D6]">Beginner to advanced · {ALL_LEVELS.length} repairs</span>
-          </div>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Byte Street</h2>
-          <p className="mt-6 text-lg leading-relaxed text-[#c9ccf2] max-w-xl">
-            A glitch scrambled every website on a neon street of tiny shops. Fix them with real JavaScript on their real pages, and watch each storefront light back up, from your first console.log to async dashboards, classes and a reactive store.
-          </p>
-          <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#c9ccf2]">
-            <li>· Variables, strings, functions</li>
-            <li>· Conditions and loops</li>
-            <li>· Arrays and objects</li>
-            <li>· The DOM and events</li>
-            <li>· map, filter, reduce</li>
-            <li>· Promises, async/await, fetch</li>
-            <li>· Classes and private fields</li>
-            <li>· Closures, debounce, the event loop</li>
-          </ul>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link to="/learn-skill/javascript" className="inline-flex items-center gap-2 bg-[#FFE14F] hover:bg-[#fff07a] text-[#17140a] px-6 py-3.5 font-bold transition-colors">
-              {js?.solved ? 'Back to Byte Street' : 'Start fixing'} <ArrowUpRight className="w-4 h-4" />
-            </Link>
-            {js && (
-              <span className="inline-flex items-center gap-4 text-sm text-[#9AA0D6]">
-                <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#FFE14F]" /> {js.rank}</span>
-                <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#FFE14F]" /> {js.stars}</span>
-                <span>{js.solved}/{ALL_LEVELS.length} repairs</span>
-              </span>
-            )}
-          </div>
+      <div className="relative z-10 flex h-full flex-col p-5 sm:p-8">
+        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.25em] text-[#9AA0D6]">
+          <span>JavaScript</span><span>{ALL_LEVELS.length} repairs</span>
         </div>
-        <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#2c2f5c] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,79,216,0.18),transparent_60%),radial-gradient(ellipse_at_50%_100%,rgba(125,249,255,0.14),transparent_55%)]">
-          <MiniStreet />
+
+        {/* the street sign */}
+        <div className="mt-6 self-start rounded-xl border-2 border-[#ff4fd8]/40 px-5 py-3 shadow-[0_0_30px_-4px_rgba(255,79,216,0.55),inset_0_0_24px_-6px_rgba(255,79,216,0.5)]">
+          <h2 className="text-5xl sm:text-6xl leading-none tracking-wide" style={{ ...neon, ...glow('#ff6be0') }}>
+            BYTE <span className="bs-buzz">ST</span><span className="bs-dead">R</span>EET
+          </h2>
         </div>
-      </motion.article>
-    </section>
+        <p className="mt-5 max-w-[42ch] text-[15px] leading-relaxed text-[#c9ccf2]">
+          A glitch scrambled every website on the street. Fix each shop's real page with real JavaScript and watch its sign come back on, from console.log to async and closures.
+        </p>
+
+        {/* shopfronts */}
+        <div className="mt-auto pt-6 grid grid-cols-4 gap-2 sm:gap-3" aria-hidden="true">
+          {shops.map((s, i) => {
+            const lit = i % 2 === 0;
+            return (
+              <div key={s.id} className="flex flex-col">
+                <div className={`truncate rounded border px-1 py-1.5 text-center text-[10px] sm:text-xs ${lit ? '' : 'bs-glitch'}`}
+                  style={{ ...neon, borderColor: lit ? s.color : '#2c2f5c', ...(lit ? glow(s.color) : { color: '#4b4f7a' }) }}>
+                  {s.name}
+                </div>
+                <div className="mt-1 h-2 rounded-t" style={{ background: `repeating-linear-gradient(90deg, ${lit ? s.color : '#2c2f5c'} 0 7px, #11132a 7px 14px)` }} />
+                <div className="relative h-16 sm:h-20 border border-[#2c2f5c] bg-[#121429]">
+                  <div className="absolute inset-2 rounded-sm" style={{ background: lit ? `linear-gradient(180deg, ${s.color}55, ${s.color}11)` : 'repeating-linear-gradient(0deg,#1a1d3a 0 3px,#121429 3px 6px)' }} />
+                  <div className="absolute bottom-1 inset-x-0 text-center font-mono text-[9px] sm:text-[10px]" style={{ color: lit ? '#7CFF4F' : '#FF5C7A' }}>{lit ? 'OPEN' : ERRORS[i % ERRORS.length]}</div>
+                </div>
+                {/* wet-street reflection */}
+                <div className="h-8 opacity-40 blur-[3px] [mask-image:linear-gradient(180deg,black,transparent)]" style={{ background: lit ? `linear-gradient(180deg, ${s.color}88, transparent)` : 'transparent' }} />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-3 rounded-full border-2 border-[#FFE14F] px-6 py-2.5 text-xl transition-colors group-hover/card:bg-[#FFE14F]/10" style={{ ...neon, ...glow('#FFE14F') }}>
+            {p?.done ? 'Back to the street' : 'Start fixing'} →
+          </span>
+          <span className="text-xs text-[#9AA0D6]">{p ? `${p.rank} · ${p.done}/${ALL_LEVELS.length} · ${p.stars}★` : `${SHOPS.length} shops waiting`}</span>
+        </div>
+      </div>
+    </HubFrame>
   );
 }
