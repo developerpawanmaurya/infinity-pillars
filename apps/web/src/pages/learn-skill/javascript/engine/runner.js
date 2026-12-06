@@ -24,6 +24,11 @@ export function runInFrame(frame, code, opts, handlers = {}) {
     source: code,
   });
 
+  // A newer run on the same frame supersedes this one: settle the old promise
+  // now so its timeout can never reset the page the new run is using.
+  if (typeof frame.__bsCancel === 'function') frame.__bsCancel();
+  frame.__bsToken = token;
+
   return new Promise((resolve) => {
     let finished = false;
     let error = null;
@@ -33,8 +38,11 @@ export function runInFrame(frame, code, opts, handlers = {}) {
       finished = true;
       window.removeEventListener('message', onMsg);
       clearTimeout(timer);
+      if (frame.__bsCancel === cancel) frame.__bsCancel = null;
       resolve(r);
     };
+    const cancel = () => finish({ mode, superseded: true, syntax: null, error: null, checks: null, logs: [] });
+    frame.__bsCancel = cancel;
     const onMsg = (e) => {
       const d = e.data;
       if (!d || d.__byteStreet !== token) return;
@@ -55,6 +63,7 @@ export function runInFrame(frame, code, opts, handlers = {}) {
     window.addEventListener('message', onMsg);
     const timer = setTimeout(() => {
       finish({ mode, syntax, error: error || { type: 'Timeout', message: 'The page stopped answering.', line: null }, timeout: true, checks: null, logs: [] });
+      if (frame.__bsToken !== token) return;
       try { frame.srcdoc = '<!doctype html><body style="font:14px system-ui;padding:20px;background:#111;color:#eee">The page stopped answering and was reset.</body>'; } catch { /* gone */ }
     }, limit);
     frame.srcdoc = doc;

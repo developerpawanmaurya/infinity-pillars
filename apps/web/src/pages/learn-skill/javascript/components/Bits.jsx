@@ -1,30 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock } from 'lucide-react';
+import { Facade, inkOf } from './art.jsx';
 
-// ── Patch, the little repair drone who guides you ──
-export function Patch({ size = 60, mood = 'calm' }) {
-  const eye = mood === 'happy' ? '#7CFF4F' : mood === 'worried' ? '#FF5C7A' : '#7DF9FF';
-  return (
-    <svg className={`bs-patch bs-patch--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <g className="bs-patch-rotor">
-        <rect x="10" y="6" width="44" height="3" rx="1.5" fill="#8d92c4" />
-        <rect x="30" y="8" width="4" height="7" fill="#5a5f99" />
-      </g>
-      <rect x="12" y="15" width="40" height="30" rx="12" fill="#1c1f3f" stroke="#7DF9FF" strokeWidth="2" />
-      <rect x="18" y="21" width="28" height="15" rx="7" fill="#0a0c1e" />
-      {mood === 'happy' ? (
-        <g stroke={eye} strokeWidth="2.6" fill="none" strokeLinecap="round"><path d="M22 30 q4 -5 8 0" /><path d="M34 30 q4 -5 8 0" /></g>
-      ) : (
-        <g fill={eye} className="bs-patch-eyes"><rect x="23" y="25" width="6" height="7" rx="2" /><rect x="35" y="25" width="6" height="7" rx="2" /></g>
-      )}
-      {mood === 'worried' && <path d="M22 23 l7 2 M42 23 l-7 2" stroke={eye} strokeWidth="2" />}
-      <path d="M20 45 l-4 8 M44 45 l4 8" stroke="#8d92c4" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="14" cy="55" r="3" fill="#FFE14F" />
-      <path d="M48 53 l6 -3 l-2 6 z" fill="#FF4FD8" />
-    </svg>
-  );
-}
+export { Patch } from './art.jsx';
 
 export function Typed({ text, speed = 14, className, instant }) {
   const [n, setN] = useState(instant ? text.length : 0);
@@ -82,44 +60,38 @@ export function CountUp({ to, duration = 1100, delay = 0 }) {
   return <>{v.toLocaleString()}</>;
 }
 
-// ── The city behind everything: skyline silhouettes and drifting rain ──
+// ── The paper street behind everything: a printed sky, sun and drifting clouds ──
 export function Skyline({ on = true }) {
   return (
     <div className={`bs-sky${on ? '' : ' is-still'}`} aria-hidden="true">
-      <div className="bs-moon" />
-      <div className="bs-city bs-city--far" />
-      <div className="bs-city bs-city--near" />
-      <div className="bs-rain" />
+      <div className="bs-grain" />
+      <div className="bs-sun" />
+      <svg className="bs-cloud bs-cloud--a" viewBox="0 0 160 60"><path d="M20 50 q-18 0 -14 -16 q4 -12 20 -8 q4 -20 28 -18 q14 -14 34 -2 q20 -8 30 10 q22 0 18 20 q-2 14 -22 14 z" /></svg>
+      <svg className="bs-cloud bs-cloud--b" viewBox="0 0 160 60"><path d="M20 50 q-18 0 -14 -16 q4 -12 20 -8 q4 -20 28 -18 q14 -14 34 -2 q20 -8 30 10 q22 0 18 20 q-2 14 -22 14 z" /></svg>
     </div>
   );
 }
 
 // ── One storefront on the street ──
 // state: locked | broken | fixed
-export function Storefront({ shop, state, solved = 0, stars = 0, selected, onClick, small }) {
+export function Storefront({ shop, state, solved = 0, stars = 0, selected, onClick, small, here }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <button
-      type="button"
+    <Tag
+      type={onClick ? 'button' : undefined}
       className={`bs-store is-${state}${selected ? ' is-selected' : ''}${small ? ' is-small' : ''}`}
-      style={{ '--sc': shop.color }}
+      style={{ '--sc': inkOf(shop) }}
       onClick={onClick}
       aria-label={`${shop.name}: ${state === 'locked' ? 'locked' : state === 'fixed' ? 'reopened' : `${solved} of 5 repairs done`}`}
     >
-      <div className="bs-store-sign"><span className="bs-store-emoji">{shop.emoji}</span><span className="bs-store-name">{shop.name}</span></div>
-      <div className="bs-store-awning" />
-      <div className="bs-store-body">
-        <div className="bs-store-window">
-          <div className="bs-store-screen">
-            {state === 'fixed' ? <span className="bs-open">OPEN</span> : state === 'broken' ? <span className="bs-err">ERR_GLITCH</span> : null}
-          </div>
-        </div>
-        <div className="bs-store-door" />
-        {state === 'locked' && <div className="bs-shutter"><Lock size={18} /></div>}
-      </div>
-      <div className="bs-store-foot">
-        <span className="bs-pips">{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < solved ? 'is-on' : ''} />)}</span>
-        {stars > 0 && <span className="bs-store-stars">★ {stars}</span>}
-      </div>
-    </button>
+      {here && <span className="bs-here">You are here</span>}
+      <Facade shop={shop} state={state} solved={solved} uid={`${shop.id}${small ? 's' : ''}`} />
+      {!small && (
+        <span className="bs-store-tag">
+          <span className="bs-store-n">No. {shop.n}</span>
+          {stars > 0 ? <span className="bs-store-stars">★ {stars}</span> : <span className="bs-store-state">{state === 'locked' ? 'Shuttered' : state === 'fixed' ? 'Open' : `${solved}/5 fixed`}</span>}
+        </span>
+      )}
+    </Tag>
   );
 }
