@@ -37,7 +37,7 @@ export const depthClearedCount = (p, d) => d.rooms.filter((r) => p.rooms[r.id]?.
 export const totalStars = (p) => Object.values(p.rooms).reduce((s, r) => s + (r.stars || 0), 0);
 
 const relicBadge = (d) => ({
-  id: `relic-${d.id}`, name: d.relic.name, kind: 'Relic', icon: d.relic.icon, xp: 80 + d.n * 20,
+  id: `relic-${d.id}`, relicId: d.relic.id, name: d.relic.name, kind: 'Relic', icon: d.relic.icon, xp: 80 + d.n * 20,
   how: `Defeat the guardian of ${d.name}`, test: (p) => depthCleared(p, d),
 });
 
