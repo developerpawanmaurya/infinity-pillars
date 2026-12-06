@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Gamepad2, Lock, Trophy, Star } from 'lucide-react';
+import { ArrowUpRight, Gamepad2, Trophy, Star } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import { STORAGE_KEY, rankFor } from './sql/state/progress.js';
@@ -17,12 +17,7 @@ import GitHubCard from './git/HubCard.jsx';
 import JavaScriptHubCard from './javascript/HubCard.jsx';
 import RegexHubCard from './regex/HubCard.jsx';
 
-// Skill games hub. SQL is live; the rest are announced so the page reads as a
-// growing series rather than a single game.
-const UPCOMING = [
-  { slug: 'regex', name: 'Regex', title: 'Cipher Room', blurb: 'Crack intercepted messages with patterns before the signal fades.', tag: 'Coming soon' },
-  { slug: 'git', name: 'Git', title: 'Timeline Breach', blurb: 'Branch, merge and rebase to repair a history that someone rewrote.', tag: 'Coming soon' },
-];
+// Skill games hub: one card per live game.
 
 function useSqlProgress() {
   return useMemo(() => {
@@ -210,32 +205,10 @@ const LearnSkillPage = () => {
           <DsaHubCard />
           <JavaScriptHubCard />
           <RegexHubCard />
-
           <GitHubCard />
-
           <DockerHubCard />
 
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {UPCOMING.map((g, i) => (
-                <motion.article
-                  key={g.slug}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.5, delay: i * 0.08 }}
-                  className="border border-border p-8 flex flex-col opacity-80"
-                >
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-muted-foreground mb-8">
-                    <span>{g.name}</span>
-                    <span className="inline-flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" /> {g.tag}</span>
-                  </div>
-                  <h3 className="text-3xl font-bold tracking-tight">{g.title}</h3>
-                  <p className="mt-4 text-muted-foreground leading-relaxed">{g.blurb}</p>
-                </motion.article>
-              ))}
-            </div>
-          </section>
+          <div className="pb-24" />
         </main>
         <Footer />
       </div>
