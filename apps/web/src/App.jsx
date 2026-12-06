@@ -58,6 +58,7 @@ import InterviewCoachPage from './pages/tools/InterviewCoachPage.jsx';
 const LearnSkillPage = lazy(() => import('./pages/learn-skill/LearnSkillPage.jsx'));
 const DataNoirPage = lazy(() => import('./pages/learn-skill/sql/DataNoirPage.jsx'));
 const AlchemistPage = lazy(() => import('./pages/learn-skill/python/AlchemistPage.jsx'));
+const DungeonPage = lazy(() => import('./pages/learn-skill/dsa/DungeonPage.jsx'));
 const GameFallback = () => <div style={{ minHeight: '100vh', background: '#0E0E10' }} />;
 // Throwaway test pages for the image-blur investigation — no static tilt on
 // the case-study images, to confirm that's the fix before touching the
@@ -100,6 +101,7 @@ function RoutedContent() {
                     <Route path="/learn-skill" element={<Suspense fallback={<GameFallback />}><LearnSkillPage /></Suspense>} />
                     <Route path="/learn-skill/sql" element={<Suspense fallback={<GameFallback />}><DataNoirPage /></Suspense>} />
                     <Route path="/learn-skill/python" element={<Suspense fallback={<GameFallback />}><AlchemistPage /></Suspense>} />
+                    <Route path="/learn-skill/dsa" element={<Suspense fallback={<GameFallback />}><DungeonPage /></Suspense>} />
                     <Route path="/referral" element={<ReferralPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
