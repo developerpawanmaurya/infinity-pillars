@@ -39,7 +39,7 @@ export const DECKS_A = [
           examples: [['ls', 'what is here'], ['cat welcome.txt', 'read a file']],
         },
         objectives: [
-          { label: 'List the files in your home directory', test: (w) => w.ran('ls', (c) => (isCadetHome(c) && c.argv.length === 1) || w.touches(c, '/home/cadet')) },
+          { label: 'List the files in your home directory', test: (w) => w.ran('ls', (c) => (isCadetHome(c) && c.argv.slice(1).every((a) => a.startsWith('-'))) || w.touches(c, '/home/cadet')) },
           { label: 'Read welcome.txt', test: (w) => w.ran('cat', (c) => w.touches(c, '/home/cadet/welcome.txt')) },
         ],
         hints: ['First see what files exist with a two-letter command.', 'ls lists files. Then use cat followed by the file name.', 'ls, then: cat welcome.txt'],

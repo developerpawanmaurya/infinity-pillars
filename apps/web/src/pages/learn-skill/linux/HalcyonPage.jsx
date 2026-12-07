@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { DECKS, ALL_MISSIONS, MISSION_BY_ID } from './data/decks.js';
 import { useProgress, missionOpen, deckOpen, deckRestored } from './state/progress.js';
 import { setSoundEnabled } from './audio.js';
-import { Starfield } from './components/Bits.jsx';
+import { Dymo } from './components/Bits.jsx';
 import { ShipMap, DeckPanel } from './components/ShipMap.jsx';
 import Mission from './components/Mission.jsx';
 import { Hud, Intro, RestoredScene, BadgesModal, SettingsModal, FreeTerminal, FieldManual, Toasts } from './components/Panels.jsx';
@@ -71,18 +71,19 @@ export default function HalcyonPage() {
   const totalStars = Object.values(progress.missions).reduce((s, m) => s + (m.stars || 0), 0);
   const deckOfMission = mission ? DECKS[mission.deckN - 1] : null;
   const restoredCount = DECKS.filter((d) => deckRestored(progress, d)).length;
+  // Until the cryo bay's lights come back, the whole console runs on emergency red.
+  const lightsOut = progress.seenIntro && !deckRestored(progress, DECKS[0]);
 
   return (
-    <div className={`gh-root${motionOn ? '' : ' no-motion'}${progress.settings.crt ? ' has-crt' : ''}`}>
+    <div className={`gh-root${motionOn ? '' : ' no-motion'}${progress.settings.crt ? ' has-crt' : ''}${lightsOut ? ' is-emergency' : ''}`}>
       <Helmet>
         <title>Ghost Ship Halcyon: learn Linux in a spaceship terminal | Infinity Pillars</title>
         <meta name="description" content="Learn the Linux command line by rescuing a dead spaceship. A simulated shell runs in your browser: navigate, pipe, grep, chmod, systemctl, ssh and script your way through ten decks." />
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/linux" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=Saira+Stencil+One&family=VT323&display=swap" rel="stylesheet" />
       </Helmet>
-      <Starfield on={motionOn} speed={screen === 'ship' ? 1 : 0.4} />
 
       {screen === 'intro' ? (
         <>
@@ -99,9 +100,9 @@ export default function HalcyonPage() {
               <div className="gh-ship-screen">
                 <div className="gh-ship-head">
                   <div>
-                    <div className="gh-kicker">ISV Halcyon · {restoredCount} of {DECKS.length} systems online</div>
-                    <h1 className="gh-page-title">{progress.callsign ? `Welcome back, ${progress.callsign}` : 'The ship'}</h1>
-                    <p className="gh-dim">Every deck teaches a part of the Linux command line. Finish its five missions and its system comes back online.</p>
+                    <Dymo tilt>ISV Halcyon · {restoredCount} of {DECKS.length} systems online{lightsOut ? ' · emergency lighting' : ''}</Dymo>
+                    <h1>{progress.callsign ? `Stay sharp, ${progress.callsign}` : 'The ship'}</h1>
+                    <p>Every deck is a part of the Linux command line. Clear its five missions and its system comes back on, for real: lights, doors, engines, the beacon home.</p>
                   </div>
                   <Link to="/learn-skill" className="gh-back gh-back--inline"><ArrowLeft size={14} /> All skill games</Link>
                 </div>
