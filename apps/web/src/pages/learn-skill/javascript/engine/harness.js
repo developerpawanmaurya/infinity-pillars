@@ -122,6 +122,70 @@ export function harnessMain(win, cfg) {
     if (a && !e.defaultPrevented) e.preventDefault();
   });
 
+  // ── element picker: the game can let the learner click an element on the
+  // page to get a CSS selector for it, like a browser's devtools inspector ──
+  let picking = false;
+  let hovered = null;
+  const pickStyle = doc.createElement('style');
+  pickStyle.textContent = '[data-bs-hover]{outline:3px dashed #ff48b0 !important;outline-offset:2px !important;cursor:crosshair !important}html.bs-picking,html.bs-picking *{cursor:crosshair !important}';
+  const unhover = () => { if (hovered) hovered.removeAttribute('data-bs-hover'); hovered = null; };
+  const one = (sel) => { try { return doc.querySelectorAll(sel).length === 1; } catch (e) { return false; } };
+  const cssPath = (el) => {
+    const part = (n) => {
+      if (n.id && /^[A-Za-z][\w-]*$/.test(n.id)) return `#${n.id}`;
+      const tag = n.tagName.toLowerCase();
+      const cls = typeof n.className === 'string' ? n.className.trim().split(/\s+/).filter((c) => c && /^[A-Za-z][\w-]*$/.test(c)) : [];
+      return cls.length ? `${tag}.${cls[0]}` : tag;
+    };
+    let sel = part(el);
+    if (one(sel)) return sel;
+    let node = el;
+    let path = sel;
+    for (let i = 0; i < 4 && node.parentElement && node.parentElement !== doc.body; i += 1) {
+      const parent = node.parentElement;
+      const same = [...parent.children].filter((c) => c.tagName === node.tagName);
+      const piece = same.length > 1 && !(path.includes('.') || path.includes('#')) ? `${path}:nth-of-type(${same.indexOf(node) + 1})` : path;
+      path = `${part(parent)} > ${piece}`;
+      if (one(path)) return path;
+      node = parent;
+    }
+    if (el.parentElement) {
+      const same = [...el.parentElement.children].filter((c) => c.tagName === el.tagName);
+      if (same.length > 1) {
+        const nth = `${part(el.parentElement)} > ${el.tagName.toLowerCase()}:nth-of-type(${same.indexOf(el) + 1})`;
+        if (one(nth)) return nth;
+      }
+    }
+    return sel;
+  };
+  const setPicking = (on) => {
+    picking = !!on;
+    if (picking) { if (doc.head) doc.head.appendChild(pickStyle); doc.documentElement.classList.add('bs-picking'); }
+    else { pickStyle.remove(); doc.documentElement.classList.remove('bs-picking'); unhover(); }
+  };
+  win.addEventListener('message', (e) => {
+    const d = e.data;
+    if (d && typeof d === 'object' && '__bsPick' in d) setPicking(d.__bsPick);
+  });
+  doc.addEventListener('mouseover', (e) => {
+    if (!picking || !e.target || e.target.nodeType !== 1 || e.target === doc.body || e.target === doc.documentElement) return;
+    unhover();
+    hovered = e.target;
+    hovered.setAttribute('data-bs-hover', '');
+  }, true);
+  doc.addEventListener('click', (e) => {
+    if (!picking) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.target;
+    if (!el || el.nodeType !== 1 || el === doc.body || el === doc.documentElement) return;
+    unhover();
+    const text = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    const msg = { __bsPicked: { selector: cssPath(el), tag: el.tagName.toLowerCase(), text, id: el.id || '', classes: typeof el.className === 'string' ? el.className.trim() : '' } };
+    if (typeof win.__report !== 'function') win.parent.postMessage(msg, '*');
+  }, true);
+  if (cfg.pick) setPicking(true);
+
   // ── fake API for fetch() ──
   const fetches = [];
   const routes = cfg.api || {};
@@ -314,7 +378,7 @@ const esc = (s) => JSON.stringify(s).replace(/</g, '\\u003c').replace(/\u2028/g,
 export const checkSource = (fn) => (typeof fn === 'string' ? fn : fn.toString());
 
 // A complete HTML document for one run. `code` is already instrumented.
-export function buildDoc({ html = '', css = '', code = '', source = '', setup = '', checks = [], api = null, chalk = null, mode = 'run', token = '', settle }) {
+export function buildDoc({ html = '', css = '', code = '', source = '', setup = '', checks = [], api = null, chalk = null, mode = 'run', token = '', settle, pick = false }) {
   const cfg = {
     token,
     mode,
@@ -324,6 +388,7 @@ export function buildDoc({ html = '', css = '', code = '', source = '', setup = 
     api,
     chalk,
     settle,
+    pick,
     checks: checks.map((c) => ({ label: c.label, src: checkSource(c.test) })),
   };
   return `<!doctype html>

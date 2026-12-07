@@ -67,11 +67,11 @@ export default function ByteStreetPage() {
     <div className={`bs-root${motionOn ? '' : ' no-motion'}`}>
       <Helmet>
         <title>Byte Street: learn JavaScript by fixing broken websites | Infinity Pillars</title>
-        <meta name="description" content="A neon city game that teaches JavaScript with real code on real web pages. Repair ten glitched shop websites, from console.log and the DOM to async/await, classes, closures and a reactive store." />
+        <meta name="description" content="A hand-printed street game that teaches JavaScript with real code on real web pages. Repair ten glitched shop websites, from console.log and the DOM to async/await, classes, closures and a reactive store." />
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/javascript" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Major+Mono+Display&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
       </Helmet>
       <Skyline on={motionOn} />
 
@@ -99,8 +99,8 @@ export default function ByteStreetPage() {
                 <div className="bs-street-head">
                   <div>
                     <div className="bs-kicker">Byte Street · {fixedCount} of {SHOPS.length} shops open</div>
-                    <h1 className="bs-page-title">{progress.fixer ? `Evening, ${progress.fixer}` : 'Byte Street'}</h1>
-                    <p className="bs-dim">Every shop is a website the Glitch broke. Fix its five repairs with JavaScript, and the Grand Reopening lights up the next shop.</p>
+                    <h1 className="bs-page-title bs-misprint" data-text={progress.fixer ? `Morning, ${progress.fixer}` : 'Byte Street'}>{progress.fixer ? `Morning, ${progress.fixer}` : 'Byte Street'}</h1>
+                    <p className="bs-lede">The Glitch is loose on Byte Street. Every shop's website is crawling with bugs. Write real JavaScript on each shop's live page to squash them, and each Grand Reopening flips the next shop's shutter up.</p>
                   </div>
                   <Link to="/learn-skill" className="bs-back bs-back--inline"><ArrowLeft size={14} /> All skill games</Link>
                 </div>
@@ -108,6 +108,7 @@ export default function ByteStreetPage() {
                   <StreetMap
                     progress={progress}
                     selected={shopId}
+                    current={currentShopId(progress)}
                     onSelect={(id) => {
                       setShopId(id);
                       if (window.matchMedia('(max-width: 1100px)').matches) {

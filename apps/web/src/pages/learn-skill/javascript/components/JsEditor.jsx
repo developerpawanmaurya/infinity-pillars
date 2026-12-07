@@ -8,35 +8,37 @@ import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/lang
 import { tags as t } from '@lezer/highlight';
 import { sfx } from '../audio.js';
 
+// A printed notepad: cream paper, navy ink, riso spot colours for syntax.
 const neonTheme = EditorView.theme({
-  '&': { color: '#E6E8FF', backgroundColor: 'transparent', fontSize: '14.5px', height: '100%' },
-  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.65' },
-  '.cm-content': { caretColor: '#7DF9FF', padding: '12px 0' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#7DF9FF', borderLeftWidth: '2px' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(125, 249, 255, 0.2) !important' },
-  '.cm-gutters': { backgroundColor: 'transparent', color: '#4c5080', border: 'none' },
-  '.cm-activeLine': { backgroundColor: 'rgba(125, 249, 255, 0.05)' },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#7DF9FF' },
-  '.cm-tooltip': { backgroundColor: '#14162e', border: '1px solid #2c2f5c', color: '#E6E8FF' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#FF4FD8', color: '#fff' },
-  '.cm-matchingBracket': { backgroundColor: 'rgba(255, 225, 79, 0.18)', outline: 'none' },
+  '&': { color: '#1d1a2b', backgroundColor: 'transparent', fontSize: '14.5px', height: '100%' },
+  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.75' },
+  '.cm-content': { caretColor: '#ff48b0', padding: '12px 0' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#ff48b0', borderLeftWidth: '3px' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(255, 232, 0, 0.55) !important' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: '#b3a88f', border: 'none', borderRight: '2px solid rgba(241, 80, 96, 0.45)' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 12px' },
+  '.cm-activeLine': { backgroundColor: 'rgba(0, 120, 191, 0.07)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#1d1a2b' },
+  '.cm-tooltip': { backgroundColor: '#fffaf0', border: '2px solid #1d1a2b', color: '#1d1a2b', boxShadow: '4px 4px 0 #1d1a2b' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#ff48b0', color: '#fff' },
+  '.cm-matchingBracket': { backgroundColor: 'rgba(255, 232, 0, 0.6)', outline: 'none' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-line.bs-error-line': { backgroundColor: 'rgba(255, 92, 122, 0.14)', boxShadow: 'inset 3px 0 0 #FF5C7A' },
-}, { dark: true });
+  '.cm-line.bs-error-line': { backgroundColor: 'rgba(241, 80, 96, 0.16)', boxShadow: 'inset 4px 0 0 #f15060' },
+}, { dark: false });
 
 const neonHighlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.modifier], color: '#FF7AE0', fontWeight: '600' },
-  { tag: [t.operatorKeyword, t.operator], color: '#9AA4FF' },
-  { tag: [t.string, t.special(t.string)], color: '#B4F98A' },
-  { tag: [t.number, t.bool, t.null, t.atom], color: '#FFB86B' },
-  { tag: [t.lineComment, t.blockComment], color: '#5f648f', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#7DF9FF' },
-  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: '#FFE14F' },
-  { tag: [t.className, t.typeName], color: '#FFA8E8' },
-  { tag: [t.self], color: '#FF7AE0', fontStyle: 'italic' },
-  { tag: [t.propertyName], color: '#C8D0FF' },
-  { tag: [t.name, t.variableName], color: '#E6E8FF' },
-  { tag: [t.punctuation, t.bracket], color: '#8d92c4' },
+  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.modifier], color: '#d6247f', fontWeight: '700' },
+  { tag: [t.operatorKeyword, t.operator], color: '#5a5470' },
+  { tag: [t.string, t.special(t.string)], color: '#00804a' },
+  { tag: [t.number, t.bool, t.null, t.atom], color: '#d9480f' },
+  { tag: [t.lineComment, t.blockComment], color: '#9c917a', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#0062a3', fontWeight: '600' },
+  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: '#6a3fb5' },
+  { tag: [t.className, t.typeName], color: '#b8336a', fontWeight: '600' },
+  { tag: [t.self], color: '#d6247f', fontStyle: 'italic' },
+  { tag: [t.propertyName], color: '#2f4f8f' },
+  { tag: [t.name, t.variableName], color: '#1d1a2b' },
+  { tag: [t.punctuation, t.bracket], color: '#6d6580' },
 ]);
 
 const JsEditor = forwardRef(function JsEditor({ value, onChange, onRun, onShip, sound, label = 'JavaScript editor' }, ref) {
@@ -48,6 +50,14 @@ const JsEditor = forwardRef(function JsEditor({ value, onChange, onRun, onShip, 
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
     getValue() { return view.current?.state.doc.toString() ?? ''; },
+    // Put text at the cursor (or over the selection) and keep typing after it.
+    insert(text) {
+      const v = view.current;
+      if (!v) return;
+      const { from, to } = v.state.selection.main;
+      v.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, scrollIntoView: true });
+      v.focus();
+    },
     markLine(n) {
       const v = view.current;
       if (!v) return;

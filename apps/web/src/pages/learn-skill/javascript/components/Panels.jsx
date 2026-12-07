@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Play, Volume2, VolumeX, Sparkles, Trash2, Award, Settings, Store, BookOpen, FlaskConical, Flame, ArrowRight, Lock, RotateCcw } from 'lucide-react';
 import JsEditor from './JsEditor.jsx';
 import { Typed, Patch, Stars, CountUp, Storefront } from './Bits.jsx';
+import { inkOf } from './art.jsx';
 import { Browser, ConsoleView } from './Workbench.jsx';
 import { BADGES, RANKS, rankFor, levelOpen } from '../state/progress.js';
 import { SHOPS, PLAYGROUND_PAGE } from '../data/shops.js';
@@ -16,7 +17,7 @@ export function Hud({ progress, screen, onStreet, onBadges, onGuide, onPlaygroun
   return (
     <header className="bs-hud">
       <button className="bs-logo" onClick={onStreet} aria-label="Back to Byte Street">
-        <span className="bs-logo-mark">{'{}'}</span>
+        <span className="bs-logo-mark" aria-hidden="true">{'{ }'}</span>
         <span className="bs-logo-text">Byte <em>Street</em></span>
       </button>
       <div className="bs-hud-stats">
@@ -41,10 +42,10 @@ export function Hud({ progress, screen, onStreet, onBadges, onGuide, onPlaygroun
 
 // ── Opening ──
 const INTRO_LINES = [
-  'Byte Street never sleeps. Ten little shops, ten little websites, glowing all night long.',
-  'At 3:14 AM something called the Glitch rolled down the street and scrambled every one of them. Signs stuck on CLOSED. Buttons that click into nothing. Menus gone blank.',
+  'Byte Street opens at 8 AM sharp. Ten little shops, ten little websites, one busy street.',
+  'This morning the Glitch got in. Its bugs are crawling all over every shop\'s website: signs stuck on CLOSED, buttons that click into nothing, menus gone blank.',
   'The shop owners can\'t code. You can, or you\'re about to.',
-  'Every repair is real JavaScript running on the shop\'s real page. Fix all ten shops, from your first console.log to the patterns inside React, and Byte Street comes back to life.',
+  'Write real JavaScript on each shop\'s live page, then zap: every bug your code satisfies gets squashed. Clear all ten shops, from your first console.log to the patterns inside React, and Byte Street opens for business again.',
 ];
 
 export function Intro({ progress, onStart }) {
@@ -94,7 +95,7 @@ export function FieldGuide({ progress, onTry, onOpenLevel }) {
       {SHOPS.map((s) => {
         const open = s.levels.filter((l) => levelOpen(progress, l));
         return (
-          <section key={s.id} className="bs-guide-shop" style={{ '--sc': s.color }}>
+          <section key={s.id} className="bs-guide-shop" style={{ '--sc': inkOf(s) }}>
             <h2>{s.emoji} {s.name} <span className="bs-dim">· {s.topic}</span></h2>
             {open.length === 0 ? <p className="bs-dim bs-small"><Lock size={13} /> Reach this shop to unlock its pages.</p> : (
               <div className="bs-guide-grid">
@@ -163,8 +164,8 @@ export function Playground({ api, sound, seed }) {
           <div className="bs-actions"><span className="bs-kbd-hint">Ctrl+Enter runs</span><span className="bs-grow" /><button className="bs-btn bs-btn--ship" onClick={run} disabled={busy}><Play size={15} /> Run</button></div>
         </div>
         <div className="bs-play-side">
-          <Browser domain="playground.byte" frameRef={frame} state="playground" busy={busy} onReload={run} />
-          <div className="bs-out"><div className="bs-out-tabs"><button className="is-on">Console</button></div><ConsoleView lines={lines} error={error} /></div>
+          <Browser domain="playground.byte" frameRef={frame} state="playground" busy={busy} onReload={run} tint="#0078bf" glitch={0} />
+          <div className="bs-out"><div className="bs-out-head"><span>Console tape</span></div><ConsoleView lines={lines} error={error} /></div>
         </div>
       </div>
     </div>
@@ -183,13 +184,13 @@ export function ReopenScene({ reward, level, shop, onNext, onStreet, onReplay, h
   const { rankAfter, rankBefore } = reward;
   const rankedUp = rankAfter.index > rankBefore.index;
   const last = big && shop.n === SHOPS.length;
-  const confetti = useMemo(() => Array.from({ length: big ? 40 : 18 }, (_, i) => ({ i, x: Math.random() * 100, d: Math.random() * 0.8, c: [shop.color, '#7DF9FF', '#FF4FD8', '#FFE14F'][i % 4] })), [big, shop.color]);
+  const confetti = useMemo(() => Array.from({ length: big ? 40 : 18 }, (_, i) => ({ i, x: Math.random() * 100, d: Math.random() * 0.8, c: [inkOf(shop), '#0078bf', '#ff48b0', '#ffe800'][i % 4], r: Math.random() * 360 })), [big, shop]);
   return (
     <motion.div className="bs-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="bs-confetti" aria-hidden="true">{confetti.map((c) => <i key={c.i} style={{ left: `${c.x}%`, animationDelay: `${c.d}s`, background: c.c }} />)}</div>
       <motion.div
         className={`bs-reopen${big ? ' is-big' : ''}`}
-        style={{ '--sc': shop.color }}
+        style={{ '--sc': inkOf(shop) }}
         initial={{ y: 30, scale: 0.96, opacity: 0 }}
         animate={{ y: 0, scale: 1, opacity: 1 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
@@ -201,7 +202,7 @@ export function ReopenScene({ reward, level, shop, onNext, onStreet, onReplay, h
         </div>
         <div className="bs-reopen-body">
           <div className="bs-kicker">{shop.name} · {big ? 'Grand Reopening' : `Repair ${shop.n}-${level.index + 1}`}</div>
-          <h2 className="bs-reopen-title">{last ? 'Byte Street is back on the air' : big ? `${shop.name} is open!` : 'Fix shipped!'}</h2>
+          <h2 className="bs-reopen-title">{last ? 'Byte Street is back on the air' : big ? `${shop.name} is open!` : 'Bugs squashed!'}</h2>
           <p className="bs-reopen-sub">{level.title}</p>
           <div className="bs-reopen-stars"><Stars n={reward.stars} size={32} animate /></div>
           <div className="bs-reopen-xp">
@@ -225,7 +226,7 @@ export function ReopenScene({ reward, level, shop, onNext, onStreet, onReplay, h
           )}
           {last && <p className="bs-reopen-story">The tower hums. One by one, every sign on the street flickers back to OPEN. Patch does a little loop in the air. Ten websites, all yours, all working.</p>}
           {big && !last && <p className="bs-reopen-story">{shop.owner} flips the sign. Next door, the lights flicker on: a new shop needs you.</p>}
-          {reward.stars < 3 && <p className="bs-dim bs-small">{reward.hints > 0 ? 'Ship it without hints for 3 stars.' : 'Ship within 2 tries for 3 stars.'}</p>}
+          {reward.stars < 3 && <p className="bs-dim bs-small">{reward.hints > 0 ? 'Squash it without hints for 3 stars.' : 'Zap within 2 tries for 3 stars.'}</p>}
           <div className="bs-reopen-actions">
             {hasNext && <button className="bs-btn bs-btn--ship" onClick={onNext} autoFocus>{big ? 'Next shop' : 'Next repair'} <ArrowRight size={16} /></button>}
             <button className="bs-btn" onClick={onStreet}><Store size={16} /> Byte Street</button>
@@ -280,7 +281,7 @@ export function SettingsModal({ progress, api, onClose }) {
   return (
     <Modal onClose={onClose} title="Settings">
       <label className="bs-toggle"><input type="checkbox" checked={s.sound} onChange={(e) => api.setSetting('sound', e.target.checked)} />{s.sound ? <Volume2 size={16} /> : <VolumeX size={16} />} Sound effects</label>
-      <label className="bs-toggle"><input type="checkbox" checked={s.motion} onChange={(e) => api.setSetting('motion', e.target.checked)} /><Sparkles size={16} /> Animations (rain, typing, glitches)</label>
+      <label className="bs-toggle"><input type="checkbox" checked={s.motion} onChange={(e) => api.setSetting('motion', e.target.checked)} /><Sparkles size={16} /> Animations (bugs, typing, glitches)</label>
       <div className="bs-divider" />
       <div className="bs-small bs-dim">Progress is saved in this browser only.</div>
       <button className={`bs-btn bs-btn--small${confirm ? ' bs-btn--danger' : ' bs-btn--ghost'}`} onClick={() => { if (confirm) { api.resetAll(); onClose(); } else setConfirm(true); }}>
