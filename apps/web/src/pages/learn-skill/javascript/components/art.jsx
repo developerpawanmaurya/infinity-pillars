@@ -87,7 +87,7 @@ const ROOFS = {
     <g>
       <path d="M100 6 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2 z" fill={c} {...st} />
       <rect x="40" y="52" width="120" height="44" fill={INK} {...st} />
-      <text x="100" y="82" textAnchor="middle" fontFamily="'Bricolage Grotesque', sans-serif" fontWeight="800" fontSize="20" fill={c} letterSpacing="2">STARLIGHT</text>
+      <text x="100" y="82" textAnchor="middle" fontFamily="'Bricolage Grotesque', sans-serif" fontWeight="800" fontSize="16" fill={c} letterSpacing="1.5">STARLIGHT</text>
       {Array.from({ length: 9 }, (_, i) => <circle key={i} cx={46 + i * 13.5} cy="58" r="2.6" fill="#ffe800" className="bs-blink" style={{ animationDelay: `${i * 0.12}s` }} />)}
     </g>
   ),

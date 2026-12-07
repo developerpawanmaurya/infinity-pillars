@@ -383,7 +383,7 @@ export default function Workbench({ level, shop, api, sound, motionOn, onSolved,
             <span className="bs-grow" />
             <button className="bs-btn" onClick={run} disabled={busy}><Play size={15} /> Try it</button>
             <button className={`bs-btn bs-btn--ship${phase === 'pass' ? ' is-pass' : ''}`} onClick={ship} disabled={busy}>
-              {phase === 'testing' ? <Loader2 size={16} className="bs-spin" /> : phase === 'pass' ? <Check size={16} /> : <Zap size={16} />} Zap {loose === 1 || total === 1 ? 'the bug' : `${tested ? loose : total} bugs`}
+              {phase === 'testing' ? <Loader2 size={16} className="bs-spin" /> : phase === 'pass' ? <Check size={16} /> : <Zap size={16} />} {phase === 'pass' ? 'All squashed' : `Zap ${loose === 1 || total === 1 ? 'the bug' : `${tested ? loose : total} bugs`}`}
             </button>
           </div>
         </div>

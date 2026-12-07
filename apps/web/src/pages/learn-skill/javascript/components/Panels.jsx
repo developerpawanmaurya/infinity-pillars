@@ -42,10 +42,10 @@ export function Hud({ progress, screen, onStreet, onBadges, onGuide, onPlaygroun
 
 // ── Opening ──
 const INTRO_LINES = [
-  'Byte Street never sleeps. Ten little shops, ten little websites, glowing all night long.',
-  'At 3:14 AM something called the Glitch rolled down the street and scrambled every one of them. Signs stuck on CLOSED. Buttons that click into nothing. Menus gone blank.',
+  'Byte Street opens at 8 AM sharp. Ten little shops, ten little websites, one busy street.',
+  'This morning the Glitch got in. Its bugs are crawling all over every shop\'s website: signs stuck on CLOSED, buttons that click into nothing, menus gone blank.',
   'The shop owners can\'t code. You can, or you\'re about to.',
-  'Every repair is real JavaScript running on the shop\'s real page. Fix all ten shops, from your first console.log to the patterns inside React, and Byte Street comes back to life.',
+  'Write real JavaScript on each shop\'s live page, then zap: every bug your code satisfies gets squashed. Clear all ten shops, from your first console.log to the patterns inside React, and Byte Street opens for business again.',
 ];
 
 export function Intro({ progress, onStart }) {
