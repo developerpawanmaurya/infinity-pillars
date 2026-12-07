@@ -48,7 +48,7 @@ export default function HarborPage() {
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/docker" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=Big+Shoulders+Display:wght@800;900&family=Big+Shoulders+Stencil+Display:wght@800;900&family=Big+Shoulders+Text:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </Helmet>
       <Sky on={motionOn} />
       {screen === 'intro' ? (
