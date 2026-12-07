@@ -9,7 +9,7 @@ export const CHAPTERS_A = [
     id: 'academy',
     name: 'The Academy',
     era: 'Year 0 · Bureau training ground',
-    color: '#4FE3FF',
+    color: '#1D5FC9',
     blurb: 'Your first repository: init, add, commit, status, log, diff and restore.',
     levels: [
       {
@@ -167,7 +167,7 @@ export const CHAPTERS_A = [
     id: 'branches',
     name: 'Branching Paths',
     era: '1908 · The Tunguska fork',
-    color: '#FF5FD2',
+    color: '#DB3026',
     blurb: 'Parallel timelines: branch, switch, fast-forward and three-way merges.',
     levels: [
       {
@@ -314,7 +314,7 @@ export const CHAPTERS_A = [
     id: 'paradox',
     name: 'The Paradox Zone',
     era: '1969 · Two versions of the truth',
-    color: '#FFC24F',
+    color: '#E8A400',
     blurb: 'Merge conflicts: read the markers, resolve, abort, ours and theirs.',
     levels: [
       {
@@ -471,7 +471,7 @@ export const CHAPTERS_A = [
     id: 'undo',
     name: 'The Undo Engine',
     era: '1989 · Rewinding the clock',
-    color: '#9DFF5C',
+    color: '#178A4C',
     blurb: 'Fixing mistakes: amend, reset (soft, mixed, hard), revert and the reflog.',
     levels: [
       {

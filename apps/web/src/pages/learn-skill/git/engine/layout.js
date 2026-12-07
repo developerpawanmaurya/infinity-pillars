@@ -4,7 +4,8 @@
 // back as faded "ghost" timelines so learners can see what reset/amend/rebase left behind.
 import { firstLine } from './git.js';
 
-export const LANE_COLORS = ['#4FE3FF', '#FF5FD2', '#FFC24F', '#9DFF5C', '#A98BFF', '#FF7A6B', '#5CFFC8', '#FF9F43'];
+export const LANE_COLORS = ['#1D5FC9', '#DB3026', '#E8A400', '#178A4C', '#7A3F9E', '#EE6A1B', '#0E8C8C', '#C21A6B'];
+export const GHOST = '#A8A091';
 
 function refList(repo) {
   const s = repo.s;
@@ -68,14 +69,14 @@ export function layoutGraph(repo, { refs: given, ghosts = true, maxGhost = 14 } 
     const c = s.commits[id];
     const L = lane[id];
     if (rowColor[L.row] === undefined) rowColor[L.row] = L.row;
-    return { id, x: depth[id], y: L.row, msg: firstLine(c.msg), full: c.msg, author: c.author, ghost: !!L.ghost, color: L.ghost ? '#6b7393' : LANE_COLORS[L.row % LANE_COLORS.length], parents: c.parents, n: c.n };
+    return { id, x: depth[id], y: L.row, msg: firstLine(c.msg), full: c.msg, author: c.author, ghost: !!L.ghost, color: L.ghost ? GHOST : LANE_COLORS[L.row % LANE_COLORS.length], parents: c.parents, n: c.n };
   });
   const pos = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const edges = [];
   for (const n of nodes) {
     n.parents.forEach((p, i) => {
       if (!pos[p]) return;
-      edges.push({ id: `${p}-${n.id}`, from: pos[p], to: n, ghost: n.ghost, color: i === 0 ? n.color : pos[p].ghost ? '#6b7393' : n.color, merge: i > 0 });
+      edges.push({ id: `${p}-${n.id}`, from: pos[p], to: n, ghost: n.ghost, color: i === 0 ? n.color : pos[p].ghost ? GHOST : n.color, merge: i > 0 });
     });
   }
   const labels = {};

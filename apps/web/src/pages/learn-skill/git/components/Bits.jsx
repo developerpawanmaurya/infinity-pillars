@@ -1,63 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
-// ── Background: a slow field of drifting light streaks (time currents) ──
-export function TimeField({ on = true }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    let w = 0; let h = 0; let raf = 0;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const resize = () => {
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-    const colors = ['79,227,255', '255,95,210', '255,194,79', '169,139,255'];
-    const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28 }));
-    const streaks = Array.from({ length: 18 }, () => ({ x: Math.random(), y: Math.random(), v: 0.0008 + Math.random() * 0.0018, len: 40 + Math.random() * 140, c: colors[Math.floor(Math.random() * colors.length)] }));
-    let t = 0;
-    const draw = () => {
-      t += 0.016;
-      ctx.clearRect(0, 0, w, h);
-      for (const s of stars) {
-        ctx.fillStyle = `rgba(210,225,255,${0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.p))})`;
-        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.28); ctx.fill();
-      }
-      for (const s of streaks) {
-        s.x += s.v;
-        if (s.x * w - s.len > w) { s.x = -0.1; s.y = Math.random(); }
-        const x = s.x * w; const y = s.y * h;
-        const g = ctx.createLinearGradient(x - s.len, y, x, y);
-        g.addColorStop(0, `rgba(${s.c},0)`);
-        g.addColorStop(1, `rgba(${s.c},0.55)`);
-        ctx.strokeStyle = g; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(x - s.len, y); ctx.lineTo(x, y); ctx.stroke();
-      }
-      if (on) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [on]);
-  return <canvas ref={ref} className="tb-field" aria-hidden="true" />;
+// ── A line bullet: the round route sign every transit line wears ──
+export function LineBullet({ n, color, size = 34, ring = false, dim = false }) {
+  return (
+    <span className={`tm-bullet${ring ? ' is-ring' : ''}${dim ? ' is-dim' : ''}`} style={{ '--b': color, width: size, height: size, fontSize: size * 0.5 }} aria-hidden="true">{n}</span>
+  );
 }
 
-// ── ECHO, the Bureau's archive AI: a ring of time around an hourglass ──
+// ── ECHO, the Bureau's dispatcher: a station clock that has opinions ──
 export function Echo({ size = 56, mood = 'calm' }) {
-  const c = mood === 'alarm' ? '#FF7A6B' : mood === 'happy' ? '#9DFF5C' : '#4FE3FF';
+  const c = mood === 'alarm' ? '#DB3026' : mood === 'happy' ? '#178A4C' : '#16171B';
   return (
-    <svg className={`tb-echo tb-echo--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="29" fill="#0A1028" stroke={c} strokeOpacity="0.35" strokeWidth="2" />
-      <g className="tb-echo-ring">
-        <circle cx="32" cy="32" r="24" fill="none" stroke={c} strokeWidth="2" strokeDasharray="6 5" />
-      </g>
-      <path d="M23 18 h18 M23 46 h18 M24 18 q0 9 8 14 q-8 5 -8 14 M40 18 q0 9 -8 14 q8 5 8 14" stroke={c} strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <path d="M27 42 q5 -5 10 0 z" fill={c} className="tb-echo-sand" />
-      <circle cx="32" cy="31" r="1.6" fill={c} className="tb-echo-grain" />
+    <svg className={`tm-echo tm-echo--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="#FBF8F1" stroke="#16171B" strokeWidth="4" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r1 = i % 3 === 0 ? 19 : 22;
+        return <line key={i} x1={32 + Math.sin(a) * r1} y1={32 - Math.cos(a) * r1} x2={32 + Math.sin(a) * 25} y2={32 - Math.cos(a) * 25} stroke="#16171B" strokeWidth={i % 3 === 0 ? 3 : 1.6} />;
+      })}
+      <g className="tm-echo-hour"><line x1="32" y1="32" x2="32" y2="19" stroke={c} strokeWidth="4" strokeLinecap="round" /></g>
+      <g className="tm-echo-min"><line x1="32" y1="32" x2="44" y2="32" stroke={c} strokeWidth="2.6" strokeLinecap="round" /></g>
+      <circle cx="32" cy="32" r="3.4" fill={mood === 'alarm' ? '#DB3026' : '#DB3026'} />
     </svg>
   );
 }
@@ -79,25 +43,28 @@ export function Typed({ text, speed = 14, instant }) {
   return (
     <span onClick={() => setN(text.length)}>
       {text.slice(0, n)}
-      {n < text.length && <span className="tb-caret">▍</span>}
+      {n < text.length && <span className="tm-caret">▍</span>}
     </span>
   );
 }
 
+// ── Stars are holes punched in a ticket ──
 export function Stars({ n = 0, of = 3, size = 14, animate = false }) {
   return (
-    <span className="tb-stars" aria-label={`${n} of ${of} stars`}>
+    <span className="tm-holes" aria-label={`${n} of ${of} stars`} style={{ '--h': `${size}px` }}>
       {Array.from({ length: of }, (_, i) => (
-        <motion.span
-          key={i}
-          className={i < n ? 'is-on' : ''}
-          style={{ fontSize: size }}
-          initial={animate ? { scale: 0, rotate: -120 } : false}
-          animate={animate ? { scale: 1, rotate: 0 } : undefined}
-          transition={{ delay: 0.6 + i * 0.25, type: 'spring', stiffness: 300, damping: 14 }}
-        >
-          ★
-        </motion.span>
+        <span key={i} className={i < n ? 'is-on' : ''}>
+          <motion.svg
+            viewBox="0 0 20 20"
+            width={size}
+            height={size}
+            initial={animate && i < n ? { scale: 2.4, opacity: 0, rotate: -40 } : false}
+            animate={animate && i < n ? { scale: 1, opacity: 1, rotate: 0 } : undefined}
+            transition={{ delay: 0.7 + i * 0.32, type: 'spring', stiffness: 420, damping: 18 }}
+          >
+            <path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.6l-5.1 2.9L6 11.8 1.7 7.8l5.8-.7z" />
+          </motion.svg>
+        </span>
       ))}
     </span>
   );
