@@ -30,8 +30,8 @@ const L = [];
 L.push({
   id: '1-1', act: 1, title: 'Hello, World',
   brief: [
-    "It's 2 a.m. and Glimmer, our photo app, is ready. You wrote the server, I designed the logo. Thirty beta testers are waiting.",
-    'Every request starts at Users. Wire the path: Users to the App server, and the App server to the Database. Then press Launch.',
+    "It's 2 a.m. Glimmer, our photo app, is ready, and thirty beta testers are waiting.",
+    "Nothing on the rack is plugged in yet. Get a request from the world to our code and our data, and back.",
   ],
   concept: {
     title: 'Client and server',
@@ -55,8 +55,8 @@ L.push({
 L.push({
   id: '1-2', act: 1, title: 'Remember Me',
   brief: [
-    'Testers love it, but they keep asking why their photos vanish. The server keeps nothing between requests.',
-    'Add a Database from the parts tray and connect the App server to it.',
+    "Testers love it, but their photos vanish the moment they refresh.",
+    "Something on this rack has to remember things between requests. Figure out what's missing.",
   ],
   concept: {
     title: 'Stateless servers, stateful database',
@@ -80,8 +80,8 @@ L.push({
 L.push({
   id: '1-3', act: 1, title: 'Scale Up',
   brief: [
-    'A tech blog wrote about us! 600 requests a second and the server is gasping.',
-    'Select the App server and give it a bigger machine. Watch its load bar as you change size.',
+    "A tech blog wrote about us. 600 requests a second, and the server's needle is pinned in the red.",
+    "Cheapest fix wins. Don't rebuild anything.",
   ],
   concept: {
     title: 'Vertical scaling',
@@ -105,8 +105,8 @@ L.push({
 L.push({
   id: '1-4', act: 1, title: 'Scale Out',
   brief: [
-    "We hit the front page. 6,000 requests a second. Even the biggest server can't keep up, and it costs a fortune.",
-    'Put a Load balancer in front, then run several copies of the App server behind it.',
+    "We hit the front page: 6,000 requests a second. The biggest machine money can buy still chokes, and it costs a fortune.",
+    "Bigger has stopped working. Find another way to get more capacity, inside the budget.",
   ],
   concept: {
     title: 'Horizontal scaling and load balancers',
@@ -133,9 +133,10 @@ L.push({
 L.push({
   id: '1-5', act: 1, title: 'Server Down!',
   brief: [
-    'Our only server runs on a cheap cloud machine. The provider just emailed: "one of your instances will be retired during peak hours".',
-    "Make sure Glimmer stays up when a server dies mid-launch. You can't stop it from happening.",
+    "Our server runs on a cheap cloud machine. The provider emailed: one of our instances gets retired during peak hours.",
+    "We can't stop it happening. Glimmer has to stay up anyway.",
   ],
+  intel: ["One app server instance will be pulled mid-launch."],
   concept: {
     title: 'Redundancy and single points of failure',
     body: 'A single point of failure (SPOF) is any part whose loss takes the whole system down. The fix is redundancy: run N+1 copies so one can die while the rest carry the load. The load balancer health-checks servers and stops sending to dead ones.',
@@ -166,8 +167,8 @@ L.push({
 L.push({
   id: '2-1', act: 2, title: 'Picture Day',
   brief: [
-    "We raised a seed round! Now everyone's uploading photos, and 60% of requests are just images and scripts.",
-    'Our servers burn most of their time sending the same files. Put a CDN in front of the static traffic.',
+    "We raised a seed round! Everyone is uploading photos and the servers are sweating.",
+    "I watched the logs: most of what they send is the same images and scripts, over and over.",
   ],
   concept: {
     title: 'Content delivery networks',
@@ -197,8 +198,8 @@ L.push({
 L.push({
   id: '2-2', act: 2, title: 'Read Storm',
   brief: [
-    'Everyone scrolls, almost nobody posts. 85% of requests are reads, and the same popular photos get read again and again.',
-    'The database is drowning. A bigger one costs $1,400 a month. Find a cheaper way.',
+    "Everyone scrolls, almost nobody posts, and the same popular photos get read again and again.",
+    "The database is drowning. A bigger one costs $1,400 a month, which we don't have.",
   ],
   concept: {
     title: 'Caching',
@@ -225,8 +226,8 @@ L.push({
 L.push({
   id: '2-3', act: 2, title: 'The Slowest 5%',
   brief: [
-    'Investors are testing the app on stage tomorrow. They want p95 latency under 110 ms: 95 out of 100 requests must be that fast.',
-    'Right now the slow requests are the ones that miss the cache.',
+    "Investors demo the app on stage tomorrow. They will measure p95: 95 of every 100 requests must finish within 110 ms.",
+    "Most requests are already fast. It's the slow ones that will embarrass us.",
   ],
   concept: {
     title: 'Percentiles and hit rate',
@@ -256,8 +257,8 @@ L.push({
 L.push({
   id: '2-4', act: 2, title: 'Read Replicas',
   brief: [
-    'We launched Explore, a personalised feed. Every user sees something different, so the cache barely helps.',
-    'The database needs 16,500 units a second. Even XL is not enough. Spread the reads across copies.',
+    "We launched Explore, a personalised feed. Everyone sees something different, so caching barely helps.",
+    "The database needs 16,500 units a second. Even XL tops out at 16,000, and there is no bigger box.",
   ],
   concept: {
     title: 'Replication',
@@ -284,8 +285,8 @@ L.push({
 L.push({
   id: '2-5', act: 2, title: 'Ghost Profile',
   brief: [
-    'Bug report, all caps: "I CHANGED MY NAME AND IT STILL SHOWS THE OLD ONE." Replicas apply changes a moment after the primary.',
-    'Profiles must never show stale data. Fix it without losing the replicas.',
+    "Bug report, all caps: \"I CHANGED MY NAME AND IT STILL SHOWS THE OLD ONE.\"",
+    "Profiles must never show stale data. And keep the replicas, we need them for the load.",
   ],
   concept: {
     title: 'Replication lag and consistency',
@@ -316,9 +317,10 @@ L.push({
 L.push({
   id: '3-1', act: 3, title: 'Flash Sale',
   brief: [
-    'Glimmer Prints is live: order a printed photo book. At second 14 our flash sale starts and orders jump to four times normal.',
-    'Every order is a write, and the database cannot take that many at once. Customers just need "order received" fast; printing can wait a bit.',
+    "Glimmer Prints is live: order a printed photo book. Every order is a write.",
+    "Customers only need \"order received\" quickly. The printing itself can happen a bit later.",
   ],
+  intel: ["Flash sale mid-launch: orders jump to four times normal for a few seconds."],
   concept: {
     title: 'Message queues and async processing',
     body: 'A message queue (Kafka, SQS, RabbitMQ) accepts work instantly and stores it. Workers pull jobs at a steady pace the database can handle. Spikes become a backlog that drains later, instead of errors. The trade-off is delay: work is done eventually, not immediately.',
@@ -346,8 +348,8 @@ L.push({
 L.push({
   id: '3-2', act: 3, title: 'Bot Swarm',
   brief: [
-    'Half our traffic is now scrapers and spam bots hammering the API. Real users are getting errors.',
-    'Put a Rate limiter in front of the servers. Careful how strict you make it.',
+    "Half our traffic is scrapers and spam bots hammering the API. Real users are getting errors.",
+    "I'd rather not buy servers just to feed bots.",
   ],
   concept: {
     title: 'Rate limiting',
@@ -378,9 +380,10 @@ L.push({
 L.push({
   id: '3-3', act: 3, title: 'Celebrity Post',
   brief: [
-    'A pop star just posted a Glimmer photo to 90 million followers. In about 14 seconds traffic will jump five-fold for a while.',
-    'Running five times the servers all day is a waste. Make the fleet grow when it needs to.',
+    "A pop star is about to post a Glimmer photo to 90 million followers.",
+    "Running five times the servers all day would bankrupt us.",
   ],
+  intel: ["Traffic will build to five times normal over a few seconds, stay there a while, then fade."],
   concept: {
     title: 'Autoscaling',
     body: 'Autoscaling watches load (CPU, requests per second) and adds servers when busy, removes them when quiet. You pay for what you use. New servers take time to boot, so keep some headroom and scale early: the minimum size decides how much of the first wave you absorb.',
@@ -416,8 +419,8 @@ const shardStart = (dbCfg) => g(
 L.push({
   id: '4-1', act: 4, title: 'The Write Wall',
   brief: [
-    'Twenty million users. Likes, comments and uploads: 8,000 writes a second. Replicas do not help with writes, and our XL primary is maxed out.',
-    'Split the data across several databases.',
+    "Twenty million users. Likes, comments and uploads: 8,000 writes a second.",
+    "Replicas don't take writes, and our XL primary is maxed out. There is no XXL.",
   ],
   concept: {
     title: 'Sharding (horizontal partitioning)',
@@ -441,8 +444,8 @@ L.push({
 L.push({
   id: '4-2', act: 4, title: 'Hot Shard',
   brief: [
-    'An intern sharded the database by country. Half our users are in one country, so one shard is on fire while the others nap.',
-    'Fix the shard key so load spreads evenly.',
+    "An intern \"fixed\" the database last night. Now one database is on fire while the others nap.",
+    "Same hardware, same budget. Find out why the load is so uneven.",
   ],
   concept: {
     title: 'Choosing a shard key',
@@ -466,9 +469,10 @@ L.push({
 L.push({
   id: '4-3', act: 4, title: 'Primary Down',
   brief: [
-    'Our cloud provider warned of hardware trouble. At second 10 the primary database will die and stay dead.',
-    'Without a primary, nothing can be saved. Keep Glimmer writing.',
+    "Our cloud provider warned of hardware trouble.",
+    "If the primary database dies, nothing can be saved. Keep Glimmer writing no matter what.",
   ],
+  intel: ["The primary database dies early in the launch and never comes back."],
   concept: {
     title: 'Failover',
     body: 'Failover promotes a replica to become the new primary when the old one dies. With automatic failover, a monitor detects the failure and promotes a replica within seconds. You need a replica that is already linked and up to date.',
@@ -503,9 +507,10 @@ const capStack = (dbCfg, mixRep = { size: 'M', count: 3 }) => g(
 L.push({
   id: '4-4', act: 4, title: 'The Ledger',
   brief: [
-    "We're launching Glimmer Pay: send money with a photo. A network partition between our databases is scheduled to hit during the launch.",
-    'Balances must never be wrong. Refusing a payment for a few seconds is fine; showing an old balance is not.',
+    "We're launching Glimmer Pay: send money with a photo.",
+    "Balances must never be wrong. Refusing a payment for a few seconds is fine. Showing an old balance is not.",
   ],
+  intel: ["The network link between our databases drops for about ten seconds."],
   concept: {
     title: 'CAP theorem: choose consistency',
     body: 'When a network partition splits your nodes, you must choose: stay Consistent (refuse requests you cannot do safely) or stay Available (answer anyway, possibly with stale data). For money, choose consistency. Synchronous replication refuses writes rather than letting replicas diverge.',
@@ -529,9 +534,10 @@ L.push({
 L.push({
   id: '4-5', act: 4, title: 'Feed Must Flow',
   brief: [
-    'The ledger team copied your sync settings to the social feed. Now every partition stops people from posting.',
-    'For the feed, staying up matters more than every like count being exact this second. Pick availability.',
+    "The ledger team copied your payment settings onto the social feed. Now every network blip stops people from posting.",
+    "For the feed, staying up matters more than a like count being exact this second.",
   ],
+  intel: ["The link between databases drops again mid-launch."],
   concept: {
     title: 'CAP theorem: choose availability',
     body: 'For a social feed, a like count a few seconds old is harmless, but refusing posts is not. Choose availability: async replication keeps accepting writes during a partition and replicas catch up afterwards (eventual consistency).',
@@ -568,8 +574,8 @@ L.push({
   id: '5-1', act: 5, title: 'Across the Ocean',
   regions: true,
   brief: [
-    'Half our users are now in Europe, and every request crosses the Atlantic: an extra 110 ms each way.',
-    'Open a second region in Europe and send each user to the closest one.',
+    "Half our users are in Europe now, and every request crosses the Atlantic.",
+    "Europeans say Glimmer feels sluggish. Physics won't negotiate, so something else has to move.",
   ],
   concept: {
     title: 'Multi-region and geo-routing',
@@ -594,9 +600,10 @@ L.push({
   id: '5-2', act: 5, title: 'Region Down',
   regions: true,
   brief: [
-    'Chaos drill. At second 12 we switch off the entire US region: servers, cache and the primary database.',
-    'Europe has to carry the whole world and keep saving data.',
+    "Chaos drill.",
+    "Glimmer has to keep serving the whole world and keep saving data, whatever we switch off.",
   ],
+  intel: ["Mid-launch we switch off the entire US region: servers, cache and the primary database."],
   concept: {
     title: 'Disaster recovery across regions',
     body: 'A region can fail as a whole (power, network, a bad deploy). To survive, the other region needs enough capacity (or autoscaling) and a copy of the data that can take over as primary. Geo DNS stops sending users to the dead region.',

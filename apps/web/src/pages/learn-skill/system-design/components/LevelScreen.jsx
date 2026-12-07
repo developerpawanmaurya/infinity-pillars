@@ -406,7 +406,8 @@ export default function LevelScreen({ level, api, onExit, onNext, hasNext, sound
           </div>
         </section>
 
-        <aside className="hg-side">
+        <aside className={`hg-side${selected ? ' has-sel' : ''}`}>
+          {selected && <button className="hg-btn hg-btn--small hg-sheet-close" onClick={() => setSelected(null)}>Done</button>}
           {selected ? (
             <Inspector graph={graph} selected={selected} onChange={setGraph} onSelect={setSelected} running={phase !== 'design'} regions={!!level.regions} info={selInfo} />
           ) : (

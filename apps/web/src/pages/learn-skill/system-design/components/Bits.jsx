@@ -97,6 +97,7 @@ export function Dial({ value, max, redFrom, amberFrom, label, readout, unit, mar
   const amber = amberFrom != null && amberFrom < max ? Math.max(0, amberFrom / max) : null;
   return (
     <div className={`hg-dial hg-dial--${size}${bad ? ' is-bad' : ''}`}>
+      <div className="hg-dial-label">{label}</div>
       <svg viewBox="0 0 200 118" aria-hidden="true">
         <path d={arc(0, 1, r + 3)} className="hg-dial-rim" />
         {amber != null && <path d={arc(amber, red ?? 1, r - 3)} className="hg-dial-amber" />}
@@ -107,7 +108,6 @@ export function Dial({ value, max, redFrom, amberFrom, label, readout, unit, mar
           const [x, y] = pt(f, r + 10);
           return <text key={m.label} x={x} y={y} textAnchor="middle" className="hg-dial-mark">{m.label}</text>;
         })}
-        <text x={cx} y={cy - 34} textAnchor="middle" className="hg-dial-label">{label}</text>
         <g className="hg-dial-needle" style={{ transform: `rotate(${ang}deg)`, transformOrigin: `${cx}px ${cy}px` }}>
           <line x1={cx} y1={cy + 8} x2={cx} y2={cy - r + 4} />
         </g>

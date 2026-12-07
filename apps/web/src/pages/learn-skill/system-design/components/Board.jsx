@@ -7,8 +7,8 @@ import { fmtRps } from '../engine/sim.js';
 
 export const W = 1000;
 export const H = 560;
-export const NW = 132;
-export const NH = 72;
+export const NW = 136;
+export const NH = 78;
 
 // Enamel faceplate colours and the ink printed on them.
 export const FACE = {
@@ -258,9 +258,9 @@ export default function Board({ graph, onChange, selected, onSelect, tick, runni
         m.life -= dt;
         if (m.life <= 0) { smoke.splice(i, 1); continue; }
         m.x += m.vx * dt; m.y += m.vy * dt; m.r += 9 * dt;
-        const a = (m.life / m.max) * 0.42;
+        const a = (m.life / m.max) * 0.5;
         ctx.beginPath();
-        ctx.fillStyle = `rgba(70,64,58,${a})`;
+        ctx.fillStyle = `rgba(196,186,170,${a})`;
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();
       }
