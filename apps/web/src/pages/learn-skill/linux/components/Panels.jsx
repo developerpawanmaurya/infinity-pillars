@@ -9,7 +9,8 @@ import { MANUAL } from '../data/manual.js';
 import { DECKS, ALL_MISSIONS } from '../data/decks.js';
 import { buildWorld } from '../data/ship.js';
 import { Shell } from '../engine/shell.js';
-import { applySystems } from './Mission.jsx';
+import { applySystems, Conduit } from './Mission.jsx';
+import Scope, { scansFrom } from './Scope.jsx';
 import { sfx } from '../audio.js';
 
 export function Hud({ progress, screen, totalStars, maxStars, onShip, onFree, onManual, onBadges, onSettings }) {
@@ -222,7 +223,16 @@ export function FreeTerminal({ api, sound, progress }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [nano, setNano] = useState(null);
+  const [version, setVersion] = useState(0);
+  const [last, setLast] = useState(null);
+  const [scans, setScans] = useState(() => new Map());
   const ref = useRef(null);
+  const onCommand = (l, r) => {
+    api.recordCommand(l, r, { sandbox: true });
+    setVersion((v) => v + 1);
+    setLast(r);
+    setScans((m) => scansFrom(r, sh, m));
+  };
   return (
     <div className="gh-free">
       <div className="gh-free-head">
@@ -230,9 +240,13 @@ export function FreeTerminal({ api, sound, progress }) {
         <h1>The ship is yours</h1>
         <p className="gh-dim">No objectives, no hints. A fresh Halcyon to explore, break and rebuild. Try <code>ls /</code>, <code>cat /etc/passwd</code>, or <code>help</code>.</p>
       </div>
+      <div className="gh-free-grid">
       <div className="gh-free-term">
-        <Terminal ref={ref} sh={sh} sound={sound} onCommand={(l, r) => api.recordCommand(l, r, { sandbox: true })} onTab={api.recordTab} onNano={setNano} banner={['\x1b[1;36mVESTA:\x1b[0m Free mode. Nothing here can hurt the real you.\n']} />
-        <AnimatePresence>{nano && <Nano key="n" req={nano} sh={sh} onClose={() => { setNano(null); setTimeout(() => ref.current?.focus(), 30); }} />}</AnimatePresence>
+        <Terminal ref={ref} sh={sh} sound={sound} onCommand={onCommand} onTab={api.recordTab} onNano={setNano} banner={['\x1b[1;36mVESTA:\x1b[0m Free mode. Nothing here can hurt the real you.\n']} />
+        {last?.pipes?.length > 0 && last.pipes[last.pipes.length - 1].length > 1 && <Conduit key={version} stages={last.pipes[last.pipes.length - 1]} />}
+        <AnimatePresence>{nano && <Nano key="n" req={nano} sh={sh} onClose={() => { setNano(null); setVersion((v) => v + 1); setTimeout(() => ref.current?.focus(), 30); }} />}</AnimatePresence>
+      </div>
+      <Scope sh={sh} version={version} res={last} scans={scans} onPick={(c) => ref.current?.type(c)} />
       </div>
     </div>
   );

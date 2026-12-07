@@ -90,6 +90,7 @@ export default function Mission({ mission, deck, api, sound, onSolved, onRestart
   const [briefDone, setBriefDone] = useState(false);
   const [tab, setTab] = useState('brief');
   const [solved, setSolved] = useState(false);
+  const [band, setBand] = useState(false);
   const termRef = useRef(null);
   const session = api.session(mission.id);
   const hintsShown = session.hints;
@@ -106,6 +107,8 @@ export default function Mission({ mission, deck, api, sound, onSolved, onRestart
     if (newly && sound) sfx.tick(next.filter(Boolean).length);
     if (next.every(Boolean) && !prev.every(Boolean)) {
       setSolved(true);
+      setBand(true);
+      setTimeout(() => setBand(false), mission.big ? 1750 : 1150);
       setTimeout(() => {
         if (sound) sfx.restore();
         onSolved(api.solveMission(mission.id));
@@ -229,7 +232,7 @@ export default function Mission({ mission, deck, api, sound, onSolved, onRestart
       </section>
 
       <AnimatePresence>
-        {solved && (
+        {band && (
           <motion.div className="gh-solved-flash" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="gh-solved-band gh-hazard" initial={{ x: '-110%' }} animate={{ x: '0%' }} transition={{ type: 'spring', stiffness: 90, damping: 16 }}>
               <span>{mission.big ? `${deck.system.toUpperCase()} RESTORED` : 'ALL FAULTS CLEARED'}</span>
