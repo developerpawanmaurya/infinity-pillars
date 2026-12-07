@@ -254,11 +254,15 @@ body.dg-body { background: #170f0a; }
 @media (max-width: 760px) {
   .dg-depth-head { flex-direction: column; }
   .dg-depth-stats { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
-  .dg-plan { height: 760px; }
+  .dg-plan { height: 800px; }
   .dg-corridors.is-wide { display: none; }
   .dg-corridors.is-narrow { display: block; }
-  .dg-chamber { left: var(--mx); top: var(--my); transform: translate(-50%, 0); width: 140px; }
-  .dg-chamber.is-boss .dg-chamber-room { width: 110px; height: 110px; }
+  .dg-chamber { left: var(--mx); top: var(--my); transform: translate(-50%, -38px); width: 130px; }
+  .dg-chamber.is-boss { transform: translate(-50%, -52px); }
+  .dg-chamber-room { width: 86px; height: 76px; }
+  .dg-chamber.is-boss .dg-chamber-room { width: 104px; height: 104px; }
+  .dg-chamber-label { font-size: 0.9rem; }
+  .dg-map-layout > .dg-depth { order: -1; }
   .dg-next { flex-direction: column; align-items: stretch; }
   .dg-contents { padding: 24px 18px 20px 30px; }
 }
@@ -293,6 +297,7 @@ body.dg-body { background: #170f0a; }
 .dg-hints { margin-top: 16px; border-top: 1px solid var(--ink-4); padding-top: 10px; }
 .dg-hint { margin: 6px 0; font-family: var(--f-display); font-style: italic; color: var(--lapis); }
 .dg-fist { color: var(--rubric); font-style: normal; }
+.dg-notes .dg-code { white-space: pre-wrap; word-break: break-word; font-size: 0.78rem; }
 .dg-learned { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--verdigris); background: rgba(62, 123, 103, 0.07); }
 .dg-learned p { margin: 6px 0 0; font-size: 0.95rem; }
 @media (max-width: 1099px) {
@@ -305,6 +310,8 @@ body.dg-body { background: #170f0a; }
 .dg-fight { padding: 26px clamp(14px, 3vw, 40px) 26px; min-width: 0; }
 .dg-plate { margin: 0 auto 8px; max-width: 520px; }
 .dg-plate-frame { position: relative; height: 230px; display: grid; place-items: center; border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; margin: 5px; background: radial-gradient(ellipse at 50% 80%, rgba(120, 84, 40, 0.16), transparent 70%); overflow: hidden; }
+.dg-plate-frame::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: repeating-linear-gradient(0deg, rgba(42, 29, 20, 0.22) 0 1px, transparent 1px 6px); -webkit-mask: linear-gradient(180deg, transparent, #000 70%); mask: linear-gradient(180deg, transparent, #000 70%); }
+.dg-plate-frame::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(120, 78, 30, 0.22)); pointer-events: none; }
 .dg-plate.is-boss .dg-plate-frame { height: 250px; outline: 3px double var(--ink); outline-offset: 5px; }
 .dg-plate figcaption { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 12px; margin-top: 12px; }
 .dg-plate-no { font-family: var(--f-sc); color: var(--ink-3); font-size: 0.85rem; }
@@ -564,7 +571,8 @@ body.dg-body { background: #170f0a; }
 .dg-slot.is-on { background: var(--paper); }
 
 /* paint: the strike ledger */
-.dg-paint-grid { display: grid; grid-template-columns: 34px repeat(var(--cols), minmax(0, 48px)); gap: 3px; justify-content: center; touch-action: none; user-select: none; }
+.dg-paint-grid { display: grid; grid-template-columns: 44px repeat(var(--cols), minmax(0, 48px)); gap: 3px; justify-content: center; touch-action: none; user-select: none; }
+.dg-paint-corner { white-space: nowrap; }
 .dg-paint-corner, .dg-paint-head { font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-3); display: grid; place-items: center; }
 .dg-paint-cell { aspect-ratio: 1; border: 1.2px solid var(--ink-3); background: rgba(255, 250, 235, 0.45); cursor: crosshair; transition: background 0.15s; }
 .dg-paint-cell:hover { background: rgba(227, 189, 98, 0.3); }
@@ -594,7 +602,7 @@ body.dg-body { background: #170f0a; }
 .dg-floyd .dg-node circle { stroke-width: 0.9; }
 .dg-floyd .dg-node text { font-size: 6px; }
 .dg-floyd-arrow { stroke: var(--ink-2); stroke-width: 0.7; fill: none; }
-.dg-pawn { pointer-events: none; }
+.dg-pawn { pointer-events: none; transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .dg-pawn svg { overflow: visible; }
 .dg-pawn.is-tortoise { color: var(--verdigris); }
 .dg-pawn.is-hare { color: var(--rubric); }

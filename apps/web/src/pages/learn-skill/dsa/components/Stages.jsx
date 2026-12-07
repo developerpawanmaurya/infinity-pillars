@@ -20,9 +20,13 @@ function Strip({ label, children }) {
 function TreeSvg({ nodes, ghosts = [], onTap, mark = {}, hot, oracle, flash, label = (p) => p, sub, faded = [] }) {
   const all = [...nodes, ...ghosts];
   const { pos, depth } = treeLayout(all);
-  const W = 100;
+  // Deep, sparse trees (like a call tree) would crowd their bottom row, so
+  // they are spread out by inorder rank instead of by halving.
+  const spread = depth >= 4;
+  const W = spread ? Math.max(100, all.length * 7.5) : 100;
+  const rank = spread ? Object.fromEntries([...all].sort((a, b) => pos[a][0] - pos[b][0]).map((p, i) => [p, (i + 0.5) / all.length])) : null;
   const H = Math.max(1, depth) * 22 + (sub ? 25 : 19);
-  const xy = (p) => [6 + pos[p][0] * (W - 12), 9.5 + pos[p][1] * 22];
+  const xy = (p) => [6 + (spread ? rank[p] : pos[p][0]) * (W - 12), 9.5 + pos[p][1] * 22];
   return (
     <svg className="dg-tree" viewBox={`0 0 ${W} ${H}`} role="group">
       {all.filter((p) => p !== '').map((p) => {
@@ -411,8 +415,8 @@ function FloydView({ stage, st, onMove, oracle, flash }) {
             </g>
           );
         })}
-        <motion.g animate={{ x: pos[st.t][0] - 6, y: pos[st.t][1] + 8 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="dg-pawn is-tortoise"><Turtle width={12} height={12} /></motion.g>
-        <motion.g animate={{ x: pos[st.h][0] - 6, y: pos[st.h][1] - 21 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }} className="dg-pawn is-hare"><Rabbit width={12} height={12} /></motion.g>
+        <g className="dg-pawn is-tortoise" style={{ transform: `translate(${pos[st.t][0] - 6}px, ${pos[st.t][1] + 7.5}px)` }}><Turtle width={12} height={12} x={0} y={0} /></g>
+        <g className="dg-pawn is-hare" style={{ transform: `translate(${pos[st.h][0] - 6}px, ${pos[st.h][1] - 20}px)` }}><Rabbit width={12} height={12} x={0} y={0} /></g>
       </svg>
       <Strip label="Steps">
         <span className="dg-count">{st.steps}</span>

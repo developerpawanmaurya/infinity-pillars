@@ -195,7 +195,7 @@ export default function Room({ room, depth, api, sound, motionOn, onCleared, onE
             <div className="dg-plate-frame">
               <div className="dg-foe-wrap" onClick={poke} role="presentation">
                 <div key={fx.n} className={cls('dg-foe-anim', fx.kind && `is-${fx.kind}`)}>
-                  <Foe foe={room.foe} boss={room.boss} mood={mood} size={room.boss ? 200 : 172} />
+                  <Foe foe={room.foe} boss={room.boss} mood={mood} size={room.boss ? 218 : 196} />
                 </div>
                 {fx.kind === 'hit' && <Splat key={`s${fx.n}`} seed={fx.n} />}
                 <AnimatePresence>

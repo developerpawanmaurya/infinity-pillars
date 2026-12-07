@@ -43,8 +43,8 @@ export function DepthRail({ progress, selected, onSelect }) {
 
 // Right page: the depth's floor plan. Chambers are linked by corridors in the
 // order they must be cleared; the guardian's round chamber is always last.
-const SPOTS = [[13, 70], [31, 30], [50, 66], [69, 28], [86, 62]];
-const SPOTS_6 = [[11, 70], [27, 30], [43, 68], [59, 28], [75, 66], [89, 30]];
+const SPOTS = [[13, 70], [31, 30], [50, 66], [68, 28], [85, 60]];
+const SPOTS_6 = [[11, 70], [27, 30], [43, 68], [59, 28], [74, 66], [87, 32]];
 
 function Compass() {
   return (
@@ -62,7 +62,7 @@ export function DepthMap({ progress, depth, onOpenRoom }) {
   const spots = depth.rooms.length > 5 ? SPOTS_6 : SPOTS;
   const open = depthOpen(progress, depth);
   const current = depth.rooms.find((r) => roomOpen(progress, r) && !progress.rooms[r.id]?.cleared);
-  const mspots = depth.rooms.map((_, i) => [i % 2 ? 72 : 28, 7 + (i * 80) / (depth.rooms.length - 1)]);
+  const mspots = depth.rooms.map((_, i) => [i % 2 ? 68 : 32, 7 + (i * 80) / (depth.rooms.length - 1)]);
   const toPath = (pts, sx, sy) => pts.map(([x, y], i) => {
     if (!i) return `M${x * sx} ${y * sy}`;
     const [px, py] = pts[i - 1];
