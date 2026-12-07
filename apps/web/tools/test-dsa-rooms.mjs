@@ -1,8 +1,9 @@
 // Checks every room of Depths of Log N: each stage can be cleared by its
 // computed correct moves, a wrong move is refused, and the hand-written
-// answers (choices, numbers, hints) are well formed.
+// data (hints, lessons, stage shapes) is well formed. No room may be a quiz:
+// every stage is something the delver does with the structure itself.
 // Usage: node tools/test-dsa-rooms.mjs [--verbose] [room-id ...]
-import { ALL_ROOMS, DEPTHS, STRUCTS, roomHp } from '../src/pages/learn-skill/dsa/data/depths.js';
+import { ALL_ROOMS, DEPTHS, roomHp } from '../src/pages/learn-skill/dsa/data/depths.js';
 import { MECH, initStage, tryMove, solveStage, orderItems } from '../src/pages/learn-skill/dsa/engine/mechanics.js';
 
 const args = process.argv.slice(2);
@@ -15,8 +16,12 @@ function wrongMove(stage, st) {
   const good = MECH[stage.kind].accept(stage, st);
   const pool = {
     order: () => orderItems(stage).map((x) => x.id),
-    choice: () => stage.options.map((_, i) => String(i)),
-    number: () => ['-1'],
+    paint: () => { const out = []; for (let r = 0; r < 9; r += 1) for (let c = 0; c < 9; c += 1) out.push(`${r},${c}`); return out; },
+    cleave: () => Array.from({ length: stage.n }, (_, i) => String(i)),
+    ops: () => [...new Set(stage.script.flatMap((o) => (Array.isArray(o) ? o.slice(1) : [o])))],
+    merge: () => ['L', 'R'],
+    floyd: () => stage.labels.map((_, i) => String(i)),
+    change: () => stage.coins.map(String),
     grid: () => ['-1'],
     swap: () => { const out = []; for (let i = 0; i < stage.values.length; i += 1) for (let j = i + 1; j < stage.values.length; j += 1) out.push(`${i},${j}`); return out; },
     probe: () => ['absent', ...stage.values.map((_, i) => String(i))],
@@ -38,11 +43,9 @@ for (const room of ALL_ROOMS) {
     const tag = `stage ${si + 1} (${stage.kind})`;
     if (!MECH[stage.kind]) { problems.push(`${tag}: unknown kind`); return; }
     if (!stage.prompt) problems.push(`${tag}: no prompt`);
-    if (stage.kind === 'choice') {
-      if (!(stage.answer >= 0 && stage.answer < stage.options.length)) problems.push(`${tag}: answer out of range`);
-      if (stage.relics) for (const o of stage.options) if (!STRUCTS[o]) problems.push(`${tag}: unknown relic ${o}`);
-    }
-    if (stage.kind === 'number' && !Number.isFinite(stage.answer)) problems.push(`${tag}: answer is not a number`);
+    if (stage.kind === 'paint' && !stage.code) problems.push(`${tag}: paint needs the code it traces`);
+    if (stage.kind === 'cleave' && (stage.n & (stage.n - 1))) problems.push(`${tag}: n must be a power of two`);
+    if (stage.kind === 'merge' && [stage.left, stage.right].some((r) => r.some((v, i) => i && v < r[i - 1]))) problems.push(`${tag}: runs must be sorted`);
     if (stage.kind === 'swap' && new Set(stage.values).size !== stage.values.length) problems.push(`${tag}: values must be distinct`);
     let moves;
     try { moves = solveStage(stage); } catch (e) { problems.push(`${tag}: ${e.message}`); return; }

@@ -18,9 +18,8 @@ doors[2]   # 'skull'
 doors[6]   # 'sword', the last one: len(doors) - 1`) },
         hints: ['Count from 0, not 1: the first door is arr[0].', 'Seven doors means indices 0 to 6.'],
         stages: [
-          { kind: 'order', layout: 'row', rule: 'exact', items: ['🗝️', '🕯️', '💀', '🪙', '🧪', '📜', '⚔️'], sequence: [2, 0, 6], prompt: 'Open arr[2], then arr[0], then the last door, arr[6].', wrong: 'Count the index from zero.' },
-          { kind: 'number', prompt: 'An array has 7 items. What is the index of the last one?', answer: 6 },
-          { kind: 'choice', prompt: 'Reading arr[500000] in an array of a million items takes…', options: ['One step: jump straight to the slot', 'About 500,000 steps', 'About a million steps'], answer: 0, whyNot: { 1: 'Arrays do not walk to an index. They compute where it is.', 2: 'No walking needed: index × slot size gives the address.' } },
+          { kind: 'order', layout: 'row', rule: 'exact', items: ['key', 'candle', 'skull', 'coin', 'potion', 'scroll', 'sword'], sequence: [2, 0, 6], prompt: 'Open arr[2], then arr[0], then the last door, arr[6].', wrong: 'Count the index from zero.', note: 'Door 6 opened as fast as door 0. An array never walks: it computes the address, start + index × slot size.' },
+          { kind: 'order', layout: 'row', rule: 'exact', items: ['bone', 'dagger', 'bell', 'charm', 'toadstool', 'quill', 'urn', 'ring', 'web'], sequence: [8, 4, 0], prompt: 'A longer hall: nine doors. Open the last one, arr[len − 1], then the middle, arr[4], then the first.', wrong: 'Nine doors run from index 0 to index 8.', note: 'Nine items, last index 8. Off-by-one is the most common bug in all of programming.' },
         ],
       },
       {
@@ -33,17 +32,21 @@ for i in range(n):        # n times
 
 for i in range(n): strike()
 for j in range(n): strike()   # n + n = 2n -> O(n)`) },
-        hints: ['The inner loop runs fully for every pass of the outer loop.', 'Two separate loops add; nested loops multiply.'],
+        hints: ['Row i is one pass of the outer loop; each cell in it is one pass of the inner loop.', 'range(i) stops BEFORE i: row 0 gets nothing, row 1 gets one cell.'],
         stages: [
-          { kind: 'number', prompt: 'With n = 5, how many times does strike() run?', code: code(`
+          { kind: 'paint', shape: 'nested', n: 5, prompt: 'The ghoul strikes once at every (i, j) the loops visit. Ink each cell it strikes: tap, or drag across.', code: code(`
 n = 5
+for i in range(n):        # row
+    for j in range(n):    # column
+        strike(i, j)`), note: '25 strikes for n = 5. Double n and the square holds four times as many: O(n²).' },
+          { kind: 'paint', shape: 'twoLoops', n: 5, prompt: 'Now two loops, one AFTER the other. Ink the strikes.', code: code(`
+for i in range(n): strike()   # row 1
+for j in range(n): strike()   # row 2`), note: '5 + 5 = 10. Double n and this only doubles. 2n grows like n, so Big-O drops the 2: O(n).' },
+          { kind: 'paint', shape: 'tri', n: 6, prompt: 'The inner loop now stops at i. Ink only what it strikes.', code: code(`
+n = 6
 for i in range(n):
-    for j in range(n):
-        strike()`), answer: 25 },
-          { kind: 'choice', prompt: 'How does that nested loop grow as n grows?', options: ['O(n)', 'O(n²)', 'O(log n)', 'O(1)'], answer: 1 },
-          { kind: 'choice', prompt: 'And two loops one AFTER the other (not nested)?', code: code(`
-for i in range(n): strike()
-for j in range(n): strike()`), options: ['O(2n), so slower than O(n)', 'O(n²)', 'O(n): constants are dropped'], answer: 2, whyNot: { 0: '2n grows at the same rate as n. Big-O drops the 2.', 1: 'They are not nested, so the counts add, not multiply.' } },
+    for j in range(i):     # 0 .. i-1
+        strike(i, j)`), note: '15 strikes = 6 × 5 / 2. Half a square still grows like a square: O(n²).' },
         ],
       },
       {
@@ -55,16 +58,10 @@ while n > 1:
     n = n // 2
     steps += 1
 # n = 8 -> 4 -> 2 -> 1 : 3 steps (log2 8 = 3)`) },
-        hints: ['Write it out: 64, 32, 16, …', '2 to the power of what gives n?'],
+        hints: ['Cut at the middle notch of what is left.', 'Count the pieces left and halve it.'],
         stages: [
-          { kind: 'number', prompt: 'Start with n = 64. How many halvings until n is 1?', code: code(`
-n = 64
-steps = 0
-while n > 1:
-    n = n // 2
-    steps += 1`), answer: 6 },
-          { kind: 'number', prompt: 'Now n = 1024. How many steps?', answer: 10 },
-          { kind: 'choice', prompt: 'So halving until one is left is…', options: ['O(n)', 'O(n/2)', 'O(log n)', 'O(√n)'], answer: 2 },
+          { kind: 'cleave', n: 16, core: 11, prompt: 'Cut the wraith exactly in half. The half without its glowing heart dissolves. Keep cutting until one piece is left.', note: '16 → 8 → 4 → 2 → 1. Four cuts, and 2⁴ = 16. That count is log₂ n.' },
+          { kind: 'cleave', n: 64, core: 37, prompt: 'It reforms, four times bigger. Cut it down again.', note: 'Four times the wraith cost only two more cuts. 1,024 pieces would take 10 cuts, a million about 20. That is O(log n).' },
         ],
       },
       {
@@ -81,7 +78,6 @@ O(2^n)      more steps than atoms in the universe`) },
         hints: ['Plug in n = 1,000,000 and compare.', 'n log n sits between n and n².'],
         stages: [
           { kind: 'order', layout: 'chips', rule: 'exact', prompt: 'Tap them from fastest to slowest (for large n).', items: [{ id: 'n2', label: 'O(n²)' }, { id: 'c', label: 'O(1)' }, { id: 'nlogn', label: 'O(n log n)' }, { id: 'exp', label: 'O(2ⁿ)' }, { id: 'logn', label: 'O(log n)' }, { id: 'n', label: 'O(n)' }], sequence: ['c', 'logn', 'n', 'nlogn', 'n2', 'exp'], wrong: 'Imagine n is a million. Which of the rest is smallest?' },
-          { kind: 'choice', prompt: 'With n = 1,000,000, which takes about 20 steps?', options: ['O(n)', 'O(log n)', 'O(1)', 'O(n log n)'], answer: 1 },
         ],
       },
       {
@@ -96,9 +92,8 @@ while l < r:
     else:          r -= 1   # need smaller`) },
         hints: ['The array is sorted: left side small, right side big.', 'Too small → move L right. Too big → move R left.'],
         stages: [
-          { kind: 'choice', prompt: 'Find two numbers in a SORTED array that sum to a target. Best plan?', options: ['Check every pair: O(n²)', 'Two pointers from both ends: O(n)', 'Sort it again first'], answer: 1, whyNot: { 0: 'It works, but the ogre will not wait for n² checks.', 2: 'It is already sorted. Use that!' } },
-          { kind: 'twoptr', prompt: 'The ogre bellows 16. Walk the pointers until the pair sums to 16.', values: [2, 3, 5, 8, 11, 13, 17, 21], target: 16 },
-          { kind: 'choice', prompt: 'When the sum was too big, why was it safe to drop the right value for good?', options: ['Because the left value is the smallest left, so the right value is too big with everything', 'Because it is the largest number', 'Luck'], answer: 0 },
+          { kind: 'twoptr', prompt: 'The ogre bellows 16. Walk the pointers until the pair sums to 16.', values: [2, 3, 5, 8, 11, 13, 17, 21], target: 16, note: 'When 2 + 21 was too big, 21 was too big with EVERY other value, so it could go for good. Each move rules out a whole row of pairs.' },
+          { kind: 'twoptr', prompt: 'The second head roars 25. Again.', values: [1, 4, 6, 9, 12, 15, 19, 23, 28], target: 25, note: 'At most n − 1 moves, never the n² pair checks the ogre expected.' },
         ],
       },
     ],
@@ -117,11 +112,10 @@ stack.append(1)   # push
 stack.append(2)
 stack.pop()       # -> 2, the most recent
 stack[-1]         # peek at the top -> 1`) },
-        hints: ['A pop always takes the most recent push that is still there.', 'Track it on paper: after push 1, push 2 the top is 2.'],
+        hints: ['A pop always takes the most recent plate that is still there.', 'Watch the top of the pile.'],
         stages: [
-          { kind: 'choice', relics: true, prompt: 'An undo button must undo your MOST RECENT action first. Which structure?', options: ['queue', 'stack', 'array', 'hash'], answer: 1 },
-          { kind: 'order', layout: 'chips', rule: 'exact', prompt: 'Run this script. Tap the plates in the order they get popped.', code: 'push 1, push 2, pop, push 3, push 4, pop, pop, pop', items: ['1', '2', '3', '4'], sequence: [1, 3, 2, 0], wrong: 'pop takes whatever is on top right now.' },
-          { kind: 'choice', prompt: 'How long do push and pop take on a stack?', options: ['O(1)', 'O(n)', 'O(log n)'], answer: 0 },
+          { kind: 'ops', struct: 'stack', prompt: 'Plates land on the golem by themselves. Each time it calls pop, take off the plate that comes away.', script: [['push', '1'], ['push', '2'], ['pop'], ['push', '3'], ['push', '4'], ['pop'], ['pop'], ['pop']], note: 'Popped 2, 4, 3, 1: always the newest plate still there. Push and pop only touch the top: O(1).' },
+          { kind: 'ops', struct: 'stack', prompt: 'Its memory is a stack too. You drew, inked and painted. Press undo three times, with a fill in between.', script: [['push', 'draw'], ['push', 'ink'], ['push', 'paint'], ['pop'], ['push', 'fill'], ['pop'], ['pop']], note: 'Undo always reverses the newest action first. That is exactly a stack.' },
         ],
       },
       {
@@ -160,11 +154,10 @@ q = deque()
 q.append('Ada')    # enqueue at the back
 q.append('Bo')
 q.popleft()        # dequeue from the front -> 'Ada'`) },
-        hints: ['Whoever has waited longest boards next.', 'Dequeue order is always arrival order.'],
+        hints: ['Whoever has waited longest boards next.', 'The front of the line is on the left.'],
         stages: [
-          { kind: 'choice', relics: true, prompt: 'Souls board the ferry in the order they arrived. Which structure?', options: ['stack', 'queue', 'hash', 'heap'], answer: 1 },
-          { kind: 'order', layout: 'chips', rule: 'exact', prompt: 'Run the script. Tap the souls in the order they board.', code: 'enqueue Ada, enqueue Bo, dequeue, enqueue Cy, dequeue, enqueue Di, dequeue, dequeue', items: ['Ada', 'Bo', 'Cy', 'Di'], sequence: [0, 1, 2, 3] },
-          { kind: 'choice', prompt: 'Why is list.pop(0) a poor queue for a million souls?', options: ['It removes the wrong item', 'Every other item shifts down one slot: O(n) per dequeue', 'Lists cannot hold strings'], answer: 1 },
+          { kind: 'ops', struct: 'queue', prompt: 'Souls join the back of the line on their own. Each time the ferry calls, put the right soul aboard.', script: [['push', 'Ada'], ['push', 'Bo'], ['pop'], ['push', 'Cy'], ['pop'], ['push', 'Di'], ['pop'], ['pop']], note: 'They boarded in arrival order: first in, first out.' },
+          { kind: 'ops', struct: 'queue', prompt: 'A rush at the dock.', script: [['push', 'Eli'], ['push', 'Fen'], ['push', 'Gus'], ['pop'], ['push', 'Hob'], ['pop'], ['pop'], ['push', 'Ivo'], ['pop'], ['pop']], note: 'A deque removes from the front in O(1). list.pop(0) would slide every waiting soul down one slot: O(n) per boarding.' },
         ],
       },
       {
@@ -182,7 +175,6 @@ for tok in "3 4 + 2 *".split():
         stages: [
           { kind: 'stack', mode: 'rpn', prompt: 'First curse: 3 4 + 2 *', tokens: ['3', '4', '+', '2', '*'] },
           { kind: 'stack', mode: 'rpn', prompt: 'Second curse: 6 2 3 + * 4 -', tokens: ['6', '2', '3', '+', '*', '4', '-'] },
-          { kind: 'number', prompt: 'What did the second curse evaluate to?', answer: 26 },
         ],
       },
     ],
@@ -202,7 +194,6 @@ table[bucket].append(key)`) },
         hints: ['Bucket = key % 5, the remainder after dividing by 5.', '25 % 5 = 0. 18 % 5 = 3.'],
         stages: [
           { kind: 'bucket', prompt: 'Drop each key in bucket key % 5. Collisions chain in the same bucket.', keys: [12, 7, 25, 3, 18], size: 5, hash: 'mod', collide: 'chain' },
-          { kind: 'choice', prompt: 'Looking up 18 later: which buckets do you check?', options: ['All five, to be safe', 'Only bucket 18 % 5 = 3', 'Start at 0 and walk until found'], answer: 1 },
         ],
       },
       {
@@ -225,10 +216,10 @@ table[i] = key`) },
 guests = set(names)      # build once: O(n)
 'Ada' in guests          # O(1) average
 'Ada' in names           # list: O(n)`) },
-        hints: ['Which relic answers "is it in there?" in one look?', 'Hash tables are fast because keys spread out over buckets.'],
+        hints: ['Hash the key: key % 5. Only that vault can hold it.', '22 % 5 = 2.'],
         stages: [
-          { kind: 'choice', relics: true, prompt: 'Check a million times whether a name is on a guest list of a million. Which structure?', options: ['array', 'stack', 'hash', 'list'], answer: 2 },
-          { kind: 'choice', prompt: 'What makes a hash table slow down?', options: ['Many keys landing in the same bucket', 'Using numbers as keys', 'Having empty buckets'], answer: 0 },
+          { kind: 'bucket', size: 5, hash: 'mod', collide: 'chain', prefill: [12, 7, 25, 3, 18, 40, 9, 31], lookups: [18, 40, 22, 9], prompt: 'The leech names four keys. For each one, open only the vault its hash points to, and see if it is there.', note: 'Four questions, four vaults opened. Scanning the list would cost up to 8 checks each; on a million names, a million.' },
+          { kind: 'bucket', size: 5, hash: 'mod', collide: 'chain', prefill: [5, 10, 15, 20, 25, 30, 35], lookups: [35, 12], prompt: 'Someone built this table with only multiples of 5. Look up 35, then 12.', note: 'Every key piled into vault 0, so looking up 35 meant walking a chain of seven. A hash table is only fast when keys spread out.' },
         ],
       },
       {
@@ -242,7 +233,6 @@ for i, x in enumerate(a):
         hints: ['Walk from the left and remember each value.', 'The first value that you have seen before is the answer, not its first appearance.'],
         stages: [
           { kind: 'order', layout: 'row', rule: 'exact', prompt: 'Scan left to right, adding each rune to a set. Tap the first rune that is ALREADY in the set when you reach it.', items: [5, 1, 8, 3, 1, 8], sequence: [4], wrong: 'Not yet seen at that point. Keep scanning.' },
-          { kind: 'choice', prompt: 'With the seen-set, how long does the whole scan take?', options: ['O(n²)', 'O(n log n)', 'O(n)'], answer: 2 },
         ],
       },
       {
@@ -258,8 +248,6 @@ for i, x in enumerate(a):
         stages: [
           { kind: 'bucket', prompt: 'Hash each word by its first letter (a=1, b=2, …) % 4. Chain collisions.', keys: ['ash', 'bat', 'cobra', 'ant', 'dune', 'eel'], size: 4, hash: 'first', collide: 'chain' },
           { kind: 'order', layout: 'row', rule: 'exact', prompt: 'Target 16. Scan left to right, storing each value. Tap the value whose partner (16 − value) is already stored.', items: [7, 2, 11, 15, 5], sequence: [4], wrong: 'Its partner has not been stored yet.' },
-          { kind: 'number', prompt: 'At what index was that partner stored?', answer: 2 },
-          { kind: 'choice', prompt: 'If every key hashed to the same bucket, a lookup would take…', options: ['O(1)', 'O(log n)', 'O(n)'], answer: 2 },
         ],
       },
     ],
@@ -280,7 +268,6 @@ for end in range(len(a) - 1, 0, -1):
         hints: ['Tap two neighbouring bars where the left one is taller.', 'The biggest bar bubbles to the right end first.'],
         stages: [
           { kind: 'swap', mode: 'adjacent', prompt: 'Tap two neighbours to swap them. Sort small to large.', values: [5, 2, 4, 1, 3] },
-          { kind: 'choice', prompt: 'Worst case for bubble sort on n items?', options: ['O(n)', 'O(n log n)', 'O(n²)'], answer: 2 },
         ],
       },
       {
@@ -293,7 +280,6 @@ for i in range(len(a)):
         hints: ['Every swap must land at least one bar in its sorted spot.', 'Look at slot 0: which bar belongs there?'],
         stages: [
           { kind: 'swap', mode: 'any', prompt: 'Tap any two bars to swap. Every swap must put a bar in its final place.', values: [4, 1, 5, 2, 3] },
-          { kind: 'choice', prompt: 'Selection sort makes at most how many swaps on n items?', options: ['n − 1', 'n²', 'n log n'], answer: 0 },
         ],
       },
       {
@@ -307,7 +293,6 @@ for i in range(1, len(a)):
         j -= 1`) },
         hints: ['Only two pairs are out of order.', 'Find each place where a bar is taller than its right neighbour.'],
         stages: [
-          { kind: 'choice', prompt: 'Which simple sort is fastest on an ALMOST sorted array?', options: ['Selection sort', 'Insertion sort', 'Bubble sort that always does every pass'], answer: 1 },
           { kind: 'swap', mode: 'adjacent', prompt: 'Fix it with neighbour swaps.', values: [1, 2, 4, 3, 5, 7, 6, 8] },
         ],
       },
@@ -321,7 +306,6 @@ pivot = 5
         hints: ['Count how many values are < 5: that is where the split line goes.', 'Swap a big value on the left of the line with a small value on the right.'],
         stages: [
           { kind: 'swap', mode: 'partition', pivot: 5, prompt: 'Partition around 5: values < 5 on the left of the line, the rest on the right.', values: [7, 2, 9, 4, 1, 8, 3] },
-          { kind: 'choice', prompt: 'Quicksort always picks the FIRST item as pivot. Which input makes it O(n²)?', options: ['Random data', 'Already sorted data', 'Data with no duplicates'], answer: 1 },
         ],
       },
       {
@@ -336,9 +320,8 @@ def merge(a, b):
     return out + a[i:] + b[j:]`) },
         hints: ['Compare only the front of each run.', 'Left run 2 5 9, right run 1 6 7: 1 is smallest.'],
         stages: [
-          { kind: 'order', layout: 'chips', rule: 'sorted', prompt: 'Left run: 2 5 9. Right run: 1 6 7. Tap the values in the order the merge writes them out.', items: [{ id: 'a', label: '2' }, { id: 'b', label: '5' }, { id: 'c', label: '9' }, { id: 'd', label: '1' }, { id: 'e', label: '6' }, { id: 'f', label: '7' }], wrong: 'Take the smaller of the two front items.' },
-          { kind: 'choice', prompt: 'Merge sort on ANY input of n items runs in…', options: ['O(n²) worst case', 'O(n log n) always', 'O(n) when sorted'], answer: 1 },
-          { kind: 'choice', prompt: 'What does merge sort pay for that guarantee?', options: ['Extra O(n) memory for merging', 'It is not correct on duplicates', 'It needs numbers only'], answer: 0 },
+          { kind: 'merge', left: [2, 5, 9], right: [1, 6, 7], prompt: 'Two sorted columns of bulls. Take the smaller of the two front bulls each time to build one sorted line.', note: 'Only the front cards are ever compared. When one column runs out, the rest of the other follows as it is.' },
+          { kind: 'merge', left: [3, 8, 12, 20, 31], right: [1, 4, 9, 15, 22, 27], prompt: 'The Minotaur charges with bigger herds.', note: 'Each bull was handled once: O(n) per merge. log n levels of halving make merge sort O(n log n) on ANY input, paid for with an O(n) output row.' },
         ],
       },
     ],
@@ -356,10 +339,10 @@ lo, hi = 1, 100
 while lo <= hi:
     mid = (lo + hi) // 2
     ...  # higher -> lo = mid + 1, lower -> hi = mid - 1`) },
-        hints: ['2⁶ = 64 and 2⁷ = 128.', 'Binary search needs order to know which half to drop.'],
+        hints: ['Guess the middle of what is still possible.', 'Higher? Everything at or below your guess is gone.'],
         stages: [
-          { kind: 'number', prompt: 'Numbers 1 to 100. What is the fewest guesses that ALWAYS suffice?', answer: 7 },
-          { kind: 'choice', prompt: 'Binary search needs the data to be…', options: ['Sorted', 'Unique', 'Small'], answer: 0 },
+          { kind: 'probe', reveal: true, prompt: '"A number from 1 to 31," it rumbles. Guess. It answers only higher or lower.', values: Array.from({ length: 31 }, (_, i) => i + 1), target: 23, note: '31 numbers, at most 5 guesses: every answer threw away half of what was left.' },
+          { kind: 'probe', reveal: true, prompt: '"Now 1 to 63."', values: Array.from({ length: 63 }, (_, i) => i + 1), target: 42, note: 'Twice the numbers cost one more guess. 1 to 100 needs 7, 1 to a million needs 20. And it only works because the numbers are in order.' },
         ],
       },
       {
@@ -396,10 +379,9 @@ bisect.bisect_left([2, 5, 9, 14], 10)   # 3: where 10 would be inserted`) },
 2**10 = 1,024
 2**20 = 1,048,576     # about a million
 2**30 = 1,073,741,824 # about a billion`) },
-        hints: ['2²⁰ is just over a million.', 'Can a linked list jump straight to its middle?'],
+        hints: ['Rotten? The first rotten plank is this one or to its left.', 'Sound? The first rotten one is to its right.'],
         stages: [
-          { kind: 'number', prompt: 'A sorted array of 1,000,000 planks. At most how many probes does binary search need?', answer: 20 },
-          { kind: 'choice', prompt: 'Binary search on a sorted LINKED LIST is…', options: ['Still O(log n)', 'No better than O(n): finding the middle means walking', 'Impossible'], answer: 1 },
+          { kind: 'probe', mode: 'first', prompt: 'From some plank onward, every plank is rotten. Test planks to find the FIRST rotten one.', values: [...Array(21).fill(0), ...Array(11).fill(1)], note: '32 planks, 5 tests. A million planks would need 20. Note it needs jumping to any plank at once: on a linked list, reaching the middle means walking there.' },
         ],
       },
       {
@@ -415,7 +397,7 @@ while lo < hi:
         hints: ['Middle of 0..30 is 15.', '2¹⁰ = 1024.'],
         stages: [
           { kind: 'probe', prompt: 'Find vein 88 among 31 sorted veins.', values: Array.from({ length: 31 }, (_, i) => i * 3 + 1), target: 88 },
-          { kind: 'number', prompt: '1000 builds; one broke everything after it. At most how many builds must you test?', answer: 10 },
+          { kind: 'probe', mode: 'first', prompt: 'The wyrm cursed one of 64 builds; every build after it is broken too. Find the first broken build.', values: [...Array(45).fill(0), ...Array(19).fill(1)], note: 'Six tests for 64 builds. That is git bisect, and binary search on any yes/no question that flips once.' },
         ],
       },
     ],
@@ -445,7 +427,6 @@ while node:
               nodes: { '@3C': { label: '12', next: '@A4' }, '@7F': { label: '4', next: '@1B' }, '@A4': { label: '20', next: null }, '@1B': { label: '9', next: '@E2' }, '@E2': { label: '15', next: '@3C' }, '@58': { label: '99', next: '@1B' } },
             }, wrong: 'Follow the "next" address on the last card you took.',
           },
-          { kind: 'choice', prompt: 'The @58 node points into the list, but was never reached from head. Is 99 in the list?', options: ['Yes, it points into it', 'No: only nodes reachable from head are in the list'], answer: 1 },
         ],
       },
       {
@@ -457,7 +438,6 @@ b.next = x        # 2. link x in`) },
         hints: ['Which pointer would you lose if you changed B first?', 'Arrays must shift every item to make room at the front.'],
         stages: [
           { kind: 'order', layout: 'chips', rule: 'exact', prompt: 'Insert X between B and C. Tap the two steps in a safe order.', items: [{ id: 'b', label: 'B.next = X' }, { id: 'x', label: 'X.next = B.next' }], sequence: ['x', 'b'], wrong: 'Change B first and nothing points to C any more.' },
-          { kind: 'choice', prompt: 'Add an item to the FRONT: linked list vs array?', options: ['Both O(1)', 'List O(1), array O(n)', 'List O(n), array O(1)'], answer: 1 },
         ],
       },
       {
@@ -474,7 +454,6 @@ head = prev`) },
         hints: ['You must save the way forward before you flip the pointer.', 'Every node gets its next pointer changed once.'],
         stages: [
           { kind: 'order', layout: 'chips', rule: 'exact', prompt: 'Put one pass of the loop body in order.', items: [{ id: 'flip', label: 'cur.next = prev' }, { id: 'step', label: 'cur = nxt' }, { id: 'save', label: 'nxt = cur.next' }, { id: 'prev', label: 'prev = cur' }], sequence: ['save', 'flip', 'prev', 'step'], wrong: 'Save first, flip second, then step prev before cur.' },
-          { kind: 'number', prompt: 'Reversing a 6-node list: how many next pointers get changed?', answer: 6 },
         ],
       },
       {
@@ -486,10 +465,10 @@ while fast and fast.next:
     slow, fast = slow.next, fast.next.next
     if slow is fast: return True
 return False`) },
-        hints: ['Write the positions per step: slow 2, fast 3; slow 3, fast 5; …', 'After 6 the list goes back to 3.'],
+        hints: ['The hare moves two arrows per step.', 'After the last node, the arrow leads back into the loop.'],
         stages: [
-          { kind: 'number', prompt: 'List 1→2→3→4→5→6→(back to 3). Both start at 1; slow moves 1, fast moves 2. On which node do they first meet?', answer: 5 },
-          { kind: 'choice', prompt: 'Extra memory used by tortoise and hare?', options: ['O(1)', 'O(n)', 'O(log n)'], answer: 0 },
+          { kind: 'floyd', labels: ['1', '2', '3', '4', '5', '6'], next: [1, 2, 3, 4, 5, 2], prompt: 'The tortoise steps one node, the hare two. Tap the node where the hare lands; the tortoise follows by itself. Stop when they meet.', note: 'They met at 5. If there were no loop, the hare would simply have run off the end.' },
+          { kind: 'floyd', labels: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'], next: [1, 2, 3, 4, 5, 6, 7, 8, 3], prompt: 'A longer chain, a longer loop.', note: 'Two pointers and no notebook of visited nodes: O(1) memory, O(n) steps.' },
         ],
       },
       {
@@ -501,14 +480,13 @@ return False`) },
 #           remove the tail node and del map[tail.key]`) },
         hints: ['One structure finds keys fast, the other keeps order.', 'Unlinking needs the node before it.'],
         stages: [
-          { kind: 'choice', prompt: 'An LRU cache needs O(1) get, put and evict. Which pair?', options: ['Array + binary search', 'Hash map + doubly linked list', 'Two stacks'], answer: 1 },
-          { kind: 'choice', prompt: 'Why DOUBLY linked?', options: ['To use more memory', 'To unlink a node in O(1), you need its previous node', 'So it can be sorted'], answer: 1 },
           {
             kind: 'order', layout: 'chain', rule: 'chain', prompt: 'The cache list, most recent first. Follow it from head → @21 to find the order of use.', list: {
               head: '@21',
               nodes: { '@90': { label: 'map', next: null }, '@21': { label: 'sword', next: '@4D' }, '@4D': { label: 'torch', next: '@C7' }, '@C7': { label: 'rope', next: '@90' } },
             },
           },
+          { kind: 'ops', struct: 'lru', cap: 3, script: ['sword', 'torch', 'rope', 'sword', 'map', 'torch', 'lamp'], prompt: 'The wraith hands you items to use, three shelf slots. A used item jumps to the front. When the shelf is full, YOU evict.', note: 'You always evicted from the tail. The hash map finds a node, the doubly linked list moves or drops it: every step O(1).' },
         ],
       },
     ],
