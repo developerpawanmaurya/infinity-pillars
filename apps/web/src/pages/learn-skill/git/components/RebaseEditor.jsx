@@ -26,8 +26,8 @@ export function RebaseEditor({ repo, onStart, onCancel }) {
   const firstKept = rows.find((r) => r.action !== 'drop');
   const invalid = firstKept && (firstKept.action === 'squash' || firstKept.action === 'fixup');
   return (
-    <motion.div className="tm-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="tm-modal tm-rebase" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} role="dialog" aria-label="Interactive rebase plan">
+    <motion.div className="tm-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="tm-modal is-wide tm-rebase" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} role="dialog" aria-label="Interactive rebase plan">
         <div className="tm-kicker">git rebase -i · onto {plan.onto}</div>
         <h2 className="tm-modal-title">Rewrite the timeline</h2>
         <p className="tm-dim tm-small">Top is the oldest commit, bottom the newest. Drag (or use the arrows) to reorder, choose what happens to each commit, then start the rebase.</p>
