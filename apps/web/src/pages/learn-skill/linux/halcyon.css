@@ -255,8 +255,8 @@ body.gh-body { background: #1d1d19; }
 .sx-line { fill: none; stroke: var(--amber-mid); stroke-width: 1.4; }
 .sx-faint { fill: none; stroke: var(--amber-dim); stroke-width: 1; opacity: 0.55; }
 .sx-text { font-family: var(--f-crt); fill: var(--amber); }
-.sx-label { font-family: var(--f-crt); font-size: 17px; fill: var(--amber); }
-.sx-small { font-family: var(--f-crt); font-size: 14px; fill: var(--amber-mid); }
+.sx-label { font-family: var(--f-crt); font-size: 20px; fill: var(--amber); }
+.sx-small { font-family: var(--f-crt); font-size: 16px; fill: var(--amber-mid); }
 .sx-deck { cursor: pointer; }
 .sx-deck .sx-room { fill: rgba(255, 181, 61, 0.03); stroke: var(--amber-dim); stroke-width: 1.4; transition: fill 0.25s, stroke 0.25s; }
 .sx-deck.is-locked .sx-room { fill: url(#sx-hatch); stroke-dasharray: 4 4; }
@@ -443,11 +443,11 @@ body.gh-body { background: #1d1d19; }
   box-shadow: 0 0 12px rgba(255, 160, 40, 0.18), inset 0 0 18px rgba(255, 160, 40, 0.1);
 }
 .gh-room-plan.is-dark { border-color: var(--amber-dim); background-image: none; box-shadow: none; }
-.gh-room-grid { position: absolute; inset: 12px 12px 34px; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); grid-auto-rows: 74px; gap: 6px; align-content: start; overflow: hidden; }
+.gh-room-grid { position: absolute; inset: 12px 12px 34px; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); grid-auto-rows: 84px; gap: 6px; align-content: start; overflow: hidden; }
 .gh-obj { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 2px 0; border-radius: 4px; color: var(--amber); text-align: center; transition: background 0.2s; min-width: 0; }
 .gh-obj:hover:not(:disabled) { background: rgba(255, 181, 61, 0.1); }
-.gh-obj svg { width: 34px; height: 34px; overflow: visible; filter: drop-shadow(0 0 3px rgba(255, 170, 40, 0.6)); }
-.gh-obj-name { width: 100%; font-family: var(--f-crt); font-size: 15px; line-height: 1; color: var(--amber-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-obj svg { width: 42px; height: 42px; overflow: visible; filter: drop-shadow(0 0 3px rgba(255, 170, 40, 0.6)); }
+.gh-obj-name { width: 100%; font-family: var(--f-crt); font-size: 17px; line-height: 1; color: var(--amber-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gh-obj.is-hidden { opacity: 0.55; }
 .gh-obj.is-hidden svg { filter: drop-shadow(0 0 6px rgba(255, 170, 40, 0.9)); stroke-dasharray: 3 2; }
 .gh-obj.is-exec svg { color: var(--amber-hi); }

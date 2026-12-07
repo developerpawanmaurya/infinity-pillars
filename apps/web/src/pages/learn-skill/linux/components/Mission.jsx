@@ -149,7 +149,7 @@ export default function Mission({ mission, deck, api, sound, onSolved, onRestart
         {tab === 'brief' ? (
           <>
             <div className="gh-printout">
-              <div className="gh-printout-from"><Vesta size={30} mood={briefDone ? 'quiet' : 'talk'} /> VESTA · ship intelligence</div>
+              <div className="gh-printout-from"><Vesta size={30} mood={briefDone ? 'calm' : 'talk'} /> VESTA · ship intelligence</div>
               <p><Typed text={mission.brief} instant={briefDone} onDone={() => setBriefDone(true)} /></p>
             </div>
             <div>

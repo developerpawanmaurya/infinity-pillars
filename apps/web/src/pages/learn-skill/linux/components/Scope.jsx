@@ -121,14 +121,14 @@ export default function Scope({ sh, version, res, scans, onPick, title = 'Drone 
   }, [version]);
 
   const cols = box.w < 300 ? 3 : box.w > 470 ? 5 : 4;
-  const rows = Math.max(1, Math.floor((box.h - 46 + 6) / 80));
+  const rows = Math.max(1, Math.floor((box.h - 46 + 6) / 90));
   const cap = cols * rows;
   const overflow = room.items.length > cap ? room.items.length - (cap - 1) : 0;
   const visible = overflow ? room.items.slice(0, cap - 1) : room.items;
   const cellW = (box.w - 24 - 6 * (cols - 1)) / cols;
 
   const targetIdx = act?.name ? visible.findIndex((it) => it.name === act.name) : -1;
-  const at = (i) => ({ x: 12 + (i % cols) * (cellW + 6) + cellW / 2 - 13, y: 12 + Math.floor(i / cols) * 80 + 12 });
+  const at = (i) => ({ x: 12 + (i % cols) * (cellW + 6) + cellW / 2 - 13, y: 12 + Math.floor(i / cols) * 90 + 14 });
   const dock = { x: box.w / 2 - 13, y: box.h - 52 };
   const drone = targetIdx >= 0 && room.scanned ? at(targetIdx) : dock;
 
@@ -195,7 +195,7 @@ export default function Scope({ sh, version, res, scans, onPick, title = 'Drone 
                 <div className="gh-room-dark" style={{ '--dx': `${drone.x + 13}px`, '--dy': `${drone.y + 13}px` }}>
                   {!room.readable
                     ? <><b>ACCESS DENIED</b><span>You lack read permission for this room.</span></>
-                    : <><b>ROOM UNLIT</b><span>Sweep it with <b>ls</b>{room.hidden ? ' (faint signatures: try ls -a)' : ''}</span></>}
+                    : <><b>ROOM UNLIT</b><span>Sweep it with <b>ls</b> to see what is here.</span></>}
                 </div>
               )}
               <motion.div className="gh-drone" initial={false} animate={{ x: drone.x, y: drone.y }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
