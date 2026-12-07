@@ -34,8 +34,11 @@ function berthsFor(p) {
 function Fog({ x, y, w, h }) {
   return (
     <g aria-hidden="true" className="hb-fog">
-      <rect x={x} y={y} width={w} height={h} rx="30" fill={PAPER} opacity="0.72" />
-      {[0, 1, 2, 3].map((i) => <ellipse key={i} cx={x + (w / 4) * i + w / 8} cy={y + (i % 2 ? h * 0.3 : h * 0.7)} rx={w / 4} ry={h / 5} fill={PAPER} opacity="0.6" />)}
+      <filter id="hbm-blur"><feGaussianBlur stdDeviation="10" /></filter>
+      <g filter="url(#hbm-blur)">
+        <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} fill={PAPER} opacity="0.8" />
+        {[0, 1, 2, 3].map((i) => <ellipse key={i} cx={x + (w / 4) * i + w / 8} cy={y + (i % 2 ? h * 0.3 : h * 0.7)} rx={w / 3.4} ry={h / 4} fill={PAPER} opacity="0.75" />)}
+      </g>
     </g>
   );
 }

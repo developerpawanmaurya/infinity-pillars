@@ -143,7 +143,7 @@ export function Box({ x = 0, y = 0, w = 120, h = 54, color = C.red, label, sub, 
           <line x1={w - 8} y1="6" x2={w - 8} y2={h - 6} stroke={INK} strokeWidth="2" />
         </g>
       )}
-      {label && <text x="8" y={h / 2 + (sub ? -1 : 6)} className="hb-box-label" style={{ fontSize: Math.min(18, Math.max(10, (w - 30) / Math.max(4, label.length) * 1.7)) }}>{label}</text>}
+      {label && <text x="8" y={h / 2 + (sub ? -1 : 6)} className="hb-box-label" style={{ fontSize: Math.min(18, Math.max(9, (w - 36) / (Math.max(4, label.length) * 0.66))) }}>{label}</text>}
       {sub && <text x="8" y={h / 2 + 15} className="hb-box-sub">{sub}</text>}
       {lamp && <circle cx={w - 30} cy="-4" r="5" fill={lamp} stroke={INK} strokeWidth="2" className={lamp === C.mustard ? 'hb-blink' : ''} />}
     </g>

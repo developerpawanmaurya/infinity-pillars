@@ -280,7 +280,7 @@ export default function Workspace({ level, pier, api, sound, motionOn, onDeliver
               <motion.div
                 key={`${pick.kind}-${pick.name}-${pick.port || ''}`}
                 className="hb-pick"
-                style={{ left: `${Math.min(78, Math.max(2, pick.x * 100 - 12))}%`, top: `${Math.min(62, Math.max(4, pick.y * 100 - 4))}%` }}
+                style={pick.x < 0.6 ? { left: `${Math.max(1, pick.x * 100 + 9)}%`, top: '4%' } : { right: `${Math.max(1, 100 - pick.x * 100 + 9)}%`, top: '4%' }}
                 initial={{ opacity: 0, scale: 0.9, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }}
                 role="dialog" aria-label={`Crane controls for ${pick.name}`}
               >

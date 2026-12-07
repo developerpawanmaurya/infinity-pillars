@@ -53,8 +53,8 @@ const QUAY_FRONT = 300;
 const BOX_H = 56;
 
 function layoutCrates(containers, hasBuild) {
-  const left = 214;
-  const right = hasBuild ? 812 : 984;
+  const left = 222;
+  const right = hasBuild ? 800 : 950;
   const avail = right - left;
   const perRow = Math.max(1, Math.min(containers.length, Math.floor(avail / 112)));
   const w = Math.min(168, (avail - (perRow - 1) * 10) / perRow);
@@ -97,13 +97,13 @@ function Crate({ slot, onPick, nets, motionOn, isNew }) {
         transform={`rotate(${tilt} ${x} ${y + BOX_H})`}
       >
         <rect x={x - 4} y={y - 12} width={w + 8} height={BOX_H + 16} fill="transparent" />
-        <Box x={x} y={y} w={w} h={BOX_H} color={color} label={c.name} sub={img} lamp={LAMP[st]} dim={st === 'done' || st === 'created'} doorsOpen={st === 'done'} />
+        <Box x={x} y={y} w={w} h={BOX_H} color={color} label={c.name.replace(/^harbor[-_]/, '').replace(/-1$/, '')} sub={img} lamp={LAMP[st]} dim={st === 'done' || st === 'created'} doorsOpen={st === 'done'} />
         {c.restart && c.restart !== 'no' && <text x={x + w - 44} y={y + BOX_H - 9} className="hb-box-mark">↻</text>}
         {c.memory ? <text x={x + 8} y={y + 14} className="hb-box-mark hb-box-mark--sm">{Math.round(c.memory)}M</text> : null}
         {st === 'crashed' && (
-          <g transform={`rotate(-8 ${x + w / 2} ${y + BOX_H / 2})`}>
-            <rect x={x + w / 2 - 34} y={y + BOX_H / 2 - 12} width="68" height="24" fill={PAPER} stroke={C.red} strokeWidth="2.5" opacity="0.94" />
-            <text x={x + w / 2} y={y + BOX_H / 2 + 6} className="hb-stamp">{c.oom ? 'OOM' : `EXIT ${c.exitCode}`}</text>
+          <g transform={`rotate(-6 ${x + w - 40} ${y + BOX_H + 4})`}>
+            <rect x={x + w - 74} y={y + BOX_H - 8} width="64" height="20" fill={PAPER} stroke={C.red} strokeWidth="2.5" />
+            <text x={x + w - 42} y={y + BOX_H + 7} className="hb-stamp">{c.oom ? 'OOM' : `EXIT ${c.exitCode}`}</text>
           </g>
         )}
         {(st === 'unhealthy' || st === 'restarting') && (
@@ -186,10 +186,10 @@ function Yard({ images, pushed }) {
   const shown = images.slice(0, 7);
   return (
     <g aria-hidden="true">
-      <text x="22" y="126" className="hb-zone">Image yard</text>
-      <rect x="16" y="132" width="172" height={QUAY_TOP - 132} fill={PAPER} fillOpacity="0.35" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
+      <text x="20" y="126" className="hb-zone">Image yard</text>
+      <rect x="12" y="132" width="168" height={QUAY_TOP - 132} fill={PAPER} fillOpacity="0.35" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
       {shown.map((i, k) => {
-        const w = Math.max(44, Math.min(164, 30 + Math.log10(1 + i.size) * 46));
+        const w = Math.max(44, Math.min(150, 30 + Math.log10(1 + i.size) * 42));
         const y = QUAY_TOP - 20 - k * 19;
         const { repo, tag } = splitRef(i.ref);
         return (
@@ -211,20 +211,20 @@ function DryDock({ build, motionOn }) {
   const steps = build.steps.slice(-8);
   return (
     <g aria-label={`Last build: ${build.ok ? `${fmtSize(build.size)}` : 'failed'}`}>
-      <text x="826" y="118" className="hb-zone">Dry dock · {build.ok ? fmtSize(build.size) : 'build failed'}</text>
-      <rect x="822" y="124" width="166" height={QUAY_TOP - 124} fill={PAPER} fillOpacity="0.35" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
+      <text x="814" y="118" className="hb-zone">Dry dock · {build.ok ? fmtSize(build.size) : 'build failed'}</text>
+      <rect x="810" y="124" width="146" height={QUAY_TOP - 124} fill={PAPER} fillOpacity="0.35" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
       {steps.map((s, i) => {
-        const w = Math.max(50, Math.min(156, 40 + Math.log10(1 + s.size) * 40));
+        const w = Math.max(50, Math.min(138, 40 + Math.log10(1 + s.size) * 36));
         const y = QUAY_TOP - 18 - i * 17;
         return (
           <motion.g key={`${i}-${s.text}`} initial={motionOn ? { y: -40, opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>
-            <rect x={905 - w / 2} y={y} width={w} height="15" fill={s.cached ? '#CFE6D6' : C.mustard} stroke={INK} strokeWidth="1.5" />
-            <text x={905 - w / 2 + 4} y={y + 11} className="hb-layer-txt">{s.text.slice(0, Math.floor((w - 8) / 5.6))}</text>
-            {s.cached && <text x={905 + w / 2 - 3} y={y + 11} className="hb-layer-cached" textAnchor="end">✓</text>}
+            <rect x={883 - w / 2} y={y} width={w} height="15" fill={s.cached ? '#CFE6D6' : C.mustard} stroke={INK} strokeWidth="1.5" />
+            <text x={883 - w / 2 + 4} y={y + 11} className="hb-layer-txt">{s.text.slice(0, Math.floor((w - 8) / 5.6))}</text>
+            {s.cached && <text x={883 + w / 2 - 3} y={y + 11} className="hb-layer-cached" textAnchor="end">✓</text>}
           </motion.g>
         );
       })}
-      {!build.ok && <g><rect x="850" y={QUAY_TOP - 18 - steps.length * 17} width="110" height="15" fill={C.red} stroke={INK} strokeWidth="1.5" /><text x="905" y={QUAY_TOP - 7 - steps.length * 17} className="hb-layer-txt hb-layer-txt--bad" textAnchor="middle">✗ build stopped</text></g>}
+      {!build.ok && <g><rect x="828" y={QUAY_TOP - 18 - steps.length * 17} width="110" height="15" fill={C.red} stroke={INK} strokeWidth="1.5" /><text x="883" y={QUAY_TOP - 7 - steps.length * 17} className="hb-layer-txt hb-layer-txt--bad" textAnchor="middle">✗ build stopped</text></g>}
     </g>
   );
 }
@@ -414,14 +414,14 @@ function KubeScene({ w, motionOn, onPick }) {
     const used = onboard.reduce((s, p) => s + (p.spec.containers || []).reduce((a, c) => a + cpuOf(c.resources?.requests?.cpu), 0), 0);
     loads[n.name] = Math.min(1, used / n.cpu);
     const deck = 300 - 34 + loads[n.name] * 14;
-    const cols = Math.max(1, Math.floor((sw - 76) / 38));
-    const pw = Math.min(36, (sw - 76) / Math.min(cols, Math.max(1, onboard.length)) - 3);
+    const cols = Math.max(1, Math.floor((sw - 76) / 46));
+    const pw = Math.min(44, (sw - 76) / Math.min(cols, Math.max(1, onboard.length)) - 3);
     onboard.forEach((p, k) => {
       const col = k % cols; const tier = Math.floor(k / cols);
-      podPos[p.metadata.uid ?? p.metadata.name] = { x: shipX(i) + 12 + col * (pw + 3), y: deck - 22 - tier * 24, w: pw, h: 20 };
+      podPos[p.metadata.uid ?? p.metadata.name] = { x: shipX(i) + 12 + col * (pw + 3), y: deck - 26 - tier * 28, w: pw, h: 24 };
     });
   });
-  pending.forEach((p, k) => { podPos[p.metadata.uid ?? p.metadata.name] = { x: 26 + k * 40, y: 112, w: 36, h: 20 }; });
+  pending.forEach((p, k) => { podPos[p.metadata.uid ?? p.metadata.name] = { x: 26 + k * 46, y: 110, w: 42, h: 24 }; });
   const lhX = (i) => 810 + (i % 4) * 46;
   const lhY = (i) => 128 + Math.floor(i / 4) * 0;
   const shownSvcs = svcs.slice(0, 4);
@@ -448,13 +448,13 @@ function KubeScene({ w, motionOn, onPick }) {
         );
       })}
       {svcs.length > 4 && <text x="990" y="120" className="hb-lh-sub" textAnchor="end">+{svcs.length - 4} more services</text>}
-      {!svcs.length && <text x="885" y="232" className="hb-empty-txt" textAnchor="middle">no Services: no light</text>}
+      {!svcs.length && <text x="885" y="226" className="hb-empty-txt" textAnchor="middle">no Services: no light</text>}
       {nodes.map((n, i) => (
         <ShipNode key={n.name} n={n} i={i} x={shipX(i)} w={sw} pods={pods.filter((p) => p.spec.nodeName === n.name)} podPos={podPos} onPick={onPick} motionOn={motionOn} />
       ))}
       {pending.length > 0 && (
         <g>
-          <rect x="18" y="104" width={Math.min(560, 16 + pending.length * 40)} height="36" fill={`url(#hbk-hatch)`} stroke={INK} strokeWidth="2" opacity="0.9" />
+          <rect x="18" y="104" width={Math.min(560, 16 + pending.length * 46)} height="36" fill={`url(#hbk-hatch)`} stroke={INK} strokeWidth="2" opacity="0.9" />
           <text x="22" y="98" className="hb-zone hb-zone--warn">Pending · no ship will take these</text>
           <AnimatePresence initial={false}>
             {pending.map((p) => <PodBox key={`${p.metadata.namespace}/${p.metadata.name}`} p={p} {...podPos[p.metadata.uid ?? p.metadata.name]} onPick={onPick} motionOn={motionOn} />)}
