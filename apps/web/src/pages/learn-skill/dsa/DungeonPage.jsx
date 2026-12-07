@@ -63,9 +63,11 @@ export default function DungeonPage() {
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/dsa" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700;900&family=Spectral:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
       </Helmet>
-      <div className="dg-embers" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--x': `${(i * 53) % 100}%`, '--d': `${6 + (i % 5) * 1.7}s`, '--delay': `${(i * 0.7) % 6}s` }} />)}</div>
+      <svg className="dg-defs" aria-hidden="true" width="0" height="0">
+        <filter id="dg-paper-grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.09 0" /></filter>
+      </svg>
 
       {screen === 'intro' ? (
         <>
@@ -93,7 +95,7 @@ export default function DungeonPage() {
                   </div>
                   <Link to="/learn-skill" className="dg-back dg-back--inline"><ArrowLeft size={14} /> All skill games</Link>
                 </div>
-                <div className="dg-map-layout">
+                <div className="dg-spread dg-map-layout">
                   <DepthRail progress={progress} selected={depth.id} onSelect={setDepthId} />
                   <DepthMap progress={progress} depth={depth} onOpenRoom={openRoom} />
                 </div>
