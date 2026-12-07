@@ -208,20 +208,20 @@ export function TowerMap({ progress, selected, onSelect }) {
                 );
               })}
               {/* brazier on the wall */}
-              <g transform={`translate(${left ? x + w - 40 : x + w - 40} ${y + 50})`}>
+              {open && <g transform={`translate(${x + w - 124} ${y + 50})`}>
                 <path d="M0 0 h16 l-3 8 h-10 z" fill="#5A4430" stroke={INK} strokeWidth="1" />
                 {lit && (
                   <g className="at-brazier-flame">
                     <path d="M8 0 c-7 -5 -4 -11 0 -16 c1 5 6 6 5 11 c2 -1 2 -4 1 -5 c3 4 1 9 -6 10 z" fill="#E9A23B" stroke={INK} strokeWidth="0.8" />
                   </g>
                 )}
-              </g>
+              </g>}
               {/* the Hush: grey mist over sealed floors */}
               {!open && (
                 <g className="at-hush">
                   <path d={`M${x - 24} ${y + 30} q30 -14 60 0 t60 0 t60 0 t60 0 t60 0 t60 0`} stroke="#7d7466" strokeWidth="1.2" fill="none" opacity="0.7" />
                   <path d={`M${x - 6} ${y + 46} q30 -12 60 0 t60 0 t60 0 t60 0 t60 0`} stroke="#7d7466" strokeWidth="1.1" fill="none" opacity="0.55" />
-                  <g transform={`translate(${VW / 2 - 7} ${y + 26})`}>
+                  <g transform={`translate(${x + w / 2 - 30} ${y + 26})`}>
                     <rect width="14" height="11" y="6" rx="1.5" fill="#8A7356" stroke={INK} strokeWidth="1" />
                     <path d="M3 7 v-3 a4 4 0 0 1 8 0 v3" stroke={INK} strokeWidth="1.4" fill="none" />
                   </g>

@@ -221,7 +221,7 @@ export function BrewedScene({ reward, trial, floor, onNext, onTower, onReplay, h
       >
         <div className="at-brewed-art">
           <div className="at-brewed-rays" />
-          <Flask color={floor.color} fill={big ? 0.9 : 0.7} size={150} label={trial.title.length > 16 ? `${trial.title.slice(0, 15)}…` : trial.title} />
+          <Flask color={floor.color} fill={big ? 0.9 : 0.7} size={150} label={`No. ${floor.n}-${trial.index + 1}`} />
           {reward.gilded && (
             <motion.div className="at-gild-seal" initial={{ scale: 3, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 1.6, type: 'spring', stiffness: 300, damping: 14 }}>
               <WaxSeal size={70} color="#B8862B"><span>Gilt</span></WaxSeal>
@@ -229,7 +229,7 @@ export function BrewedScene({ reward, trial, floor, onNext, onTower, onReplay, h
           )}
         </div>
         <div className="at-brewed-body">
-          <div className="at-kicker">{floor.name} · {big ? 'Grand Work' : `Trial ${floor.n}-${trial.index + 1}`}</div>
+          <div className="at-kicker">{floor.name} · {big ? 'Grand Work' : `Commission ${floor.n}-${trial.index + 1}`}</div>
           <h2 className="at-brewed-title">{lastFloor ? 'The tower is whole' : big ? 'The brazier is lit!' : 'Every customer paid'}</h2>
           <p className="at-brewed-sub">{trial.title}</p>
           <div className="at-brewed-stars"><Stars n={reward.stars} size={32} animate /></div>
