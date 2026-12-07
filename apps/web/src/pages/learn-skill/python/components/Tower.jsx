@@ -137,14 +137,14 @@ export function TowerMap({ progress, selected, onSelect }) {
     <div className="at-tower-wrap">
       <svg className="at-tower" viewBox={`0 0 ${VW} ${H}`} role="group" aria-label="The tower, one floor per Python topic">
         {/* sun and its rays, inked */}
-        <g className="at-sun" transform="translate(500 70)">
+        <g transform="translate(500 70)"><g className="at-sun">
           <circle r="26" fill={allLit ? '#E9C46A' : '#F1E2BE'} stroke={INK} strokeWidth="1.3" filter="url(#at-rough)" />
           {Array.from({ length: 16 }, (_, i) => {
             const a = (i / 16) * Math.PI * 2;
             return <path key={i} d={`M${Math.cos(a) * 32} ${Math.sin(a) * 32} L${Math.cos(a) * (i % 2 ? 40 : 46)} ${Math.sin(a) * (i % 2 ? 40 : 46)}`} stroke={INK} strokeWidth="1.1" />;
           })}
           <path d="M-8 -4 q3 -3 6 0 M3 -4 q3 -3 6 0 M-6 8 q6 5 12 0" stroke={INK} strokeWidth="1.2" fill="none" />
-        </g>
+        </g></g>
         {/* clouds */}
         <g className="at-cloud" stroke={INK} strokeWidth="1.1" fill="#F7EFDC" filter="url(#at-rough)">
           <path d="M60 120 c-4 -14 14 -20 22 -12 c4 -12 24 -12 26 2 c12 -2 16 12 6 14 z" />
@@ -232,11 +232,11 @@ export function TowerMap({ progress, selected, onSelect }) {
               <text x={left ? lx - 10 : lx + 10} y={y + FH / 2 - 4} textAnchor={left ? 'end' : 'start'} className="at-floor-num">{ROMAN[f.n - 1]}</text>
               <text x={left ? lx - 10 : lx + 10} y={y + FH / 2 + 13} textAnchor={left ? 'end' : 'start'} className="at-floor-name">{open ? f.name.replace(/^The /, '') : 'sealed'}</text>
               {isCur && (
-                <g className="at-marker" transform={`translate(${x + w / 2 - 4} ${y + FH - 18})`}>
+                <g transform={`translate(${x + w / 2 - 4} ${y + FH - 18})`}><g className="at-marker">
                   <circle r="9" fill="#C2412D" opacity="0.25" />
                   <path d="M0 -12 c-5 6 -4 10 0 12 c4 -2 5 -6 0 -12 z" fill="#E9A23B" stroke={INK} strokeWidth="0.9" />
                   <rect x="-2" y="0" width="4" height="7" fill="#F4EAD3" stroke={INK} strokeWidth="0.8" />
-                </g>
+                </g></g>
               )}
               {sel && <rect x={x - 14} y={y - 3} width={w + 28} height={FH + 6} fill="none" stroke="#C2412D" strokeWidth="1.8" strokeDasharray="6 4" className="at-sel-ring" />}
             </g>

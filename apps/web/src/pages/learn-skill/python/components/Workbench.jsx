@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Play, Pause, RotateCcw, Lightbulb, BookOpen, ScrollText, Copy, Loader2, Eye, SkipBack, SkipForward, StepBack, StepForward, Hourglass, HandCoins, Scale,
+  Play, Pause, RotateCcw, Lightbulb, BookOpen, ScrollText, Copy, Loader2, Eye, SkipBack, SkipForward, StepBack, StepForward, Hourglass as HourglassIcon, HandCoins, Scale,
 } from 'lucide-react';
 import PyEditor from './PyEditor.jsx';
 import { Quill, Typed, Fleuron } from './Bits.jsx';
@@ -56,7 +56,7 @@ function Hourglass({ steps, index, playing, onSeek, onToggle, cut }) {
   const where = step?.stack?.[0]?.name;
   return (
     <div className="at-hourglass">
-      <span className={`at-hourglass-icon${playing ? ' is-on' : ''}`}><Hourglass size={16} /></span>
+      <span className={`at-hourglass-icon${playing ? ' is-on' : ''}`}><HourglassIcon size={16} /></span>
       <div className="at-hourglass-ctrls">
         <button onClick={() => onSeek(0)} aria-label="First step" title="First step"><SkipBack size={14} /></button>
         <button onClick={() => onSeek(Math.max(0, index - 1))} aria-label="Step back" title="Step back"><StepBack size={14} /></button>
