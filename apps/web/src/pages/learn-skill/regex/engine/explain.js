@@ -18,7 +18,7 @@ const CONTROL = { n: 'a line break', t: 'a tab', r: 'a carriage return', f: 'a f
 
 const show = (c) => (c === ' ' ? 'a space' : `"${c}"`);
 
-function readEscape(p, i) {
+export function readEscape(p, i) {
   // p[i] === '\\'
   const c = p[i + 1];
   if (c === undefined) return { len: 1, kind: 'error', desc: 'A lone backslash at the end. Escape what?' };
