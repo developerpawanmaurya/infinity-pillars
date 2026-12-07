@@ -78,6 +78,76 @@ def need(cond, msg):
     if not cond:
         raise AssertionError(msg)
 
+# ── the apparatus: a picture of the spell's variables ──
+_SKIP = {'__builtins__', '__name__', '__doc__', '__loader__', '__spec__', '__package__', '__annotations__', '__file__', '__cached__', '__alc_src__'}
+
+def _viz(v, depth=0):
+    try:
+        if v is None:
+            return {'t': 'none'}
+        if isinstance(v, bool):
+            return {'t': 'bool', 'v': v}
+        if isinstance(v, (int, float, complex)):
+            return {'t': 'num', 'v': _short(v, 24), 'f': isinstance(v, float)}
+        if isinstance(v, str):
+            return {'t': 'str', 'v': v[:60], 'n': len(v)}
+        if depth >= 3:
+            return {'t': 'more', 'r': _short(v, 24)}
+        if isinstance(v, (list, tuple, set, frozenset, range)):
+            kind = 'tuple' if isinstance(v, tuple) else 'set' if isinstance(v, (set, frozenset)) else 'range' if isinstance(v, range) else 'list'
+            if kind == 'range':
+                return {'t': 'range', 'r': repr(v), 'n': len(v)}
+            items = list(v)
+            if kind == 'set':
+                try:
+                    items = sorted(items, key=repr)
+                except Exception:
+                    pass
+            return {'t': kind, 'items': [_viz(x, depth + 1) for x in items[:10]], 'n': len(items), 'id': id(v)}
+        if isinstance(v, dict):
+            return {'t': 'dict', 'items': [[_short(k, 24), _viz(x, depth + 1)] for k, x in list(v.items())[:8]], 'n': len(v), 'id': id(v)}
+        if inspect.isgenerator(v) or inspect.isasyncgen(v):
+            st = inspect.getgeneratorstate(v) if inspect.isgenerator(v) else ''
+            return {'t': 'gen', 'name': getattr(v, '__name__', 'generator'), 'state': str(st).replace('GEN_', '').lower()}
+        if inspect.iscoroutine(v):
+            return {'t': 'gen', 'name': getattr(v, '__name__', 'coroutine'), 'state': 'coroutine'}
+        if inspect.isclass(v):
+            ms = [k for k, x in vars(v).items() if callable(x) and (not k.startswith('__') or k in ('__init__', '__repr__', '__eq__', '__lt__', '__len__', '__iter__', '__next__', '__enter__', '__exit__', '__call__', '__str__'))]
+            bases = [b.__name__ for b in v.__bases__ if b is not object]
+            return {'t': 'class', 'name': v.__name__, 'methods': ms[:8], 'bases': bases}
+        if inspect.isfunction(v) or inspect.ismethod(v) or inspect.isbuiltin(v):
+            try:
+                sig = str(inspect.signature(v))
+            except Exception:
+                sig = '(...)'
+            return {'t': 'fn', 'name': getattr(v, '__name__', '?'), 'sig': sig[:40], 'async': inspect.iscoroutinefunction(v)}
+        if inspect.ismodule(v):
+            return None
+        if callable(v) and not hasattr(v, '__dict__'):
+            return {'t': 'fn', 'name': type(v).__name__, 'sig': '(...)', 'async': False}
+        d = getattr(v, '__dict__', None)
+        if isinstance(d, dict):
+            attrs = [[k, _viz(x, depth + 1)] for k, x in list(d.items())[:6] if not k.startswith('__')]
+            return {'t': 'obj', 'cls': type(v).__name__, 'attrs': attrs, 'r': _short(v, 40), 'id': id(v)}
+        return {'t': 'other', 'cls': type(v).__name__, 'r': _short(v, 40)}
+    except Exception:
+        return {'t': 'other', 'cls': '?', 'r': '?'}
+
+def _scope(ns, given_names=()):
+    out = []
+    for k, v in list(ns.items()):
+        if k in _SKIP or (k.startswith('__') and k.endswith('__')) or k in _CHECK_HELPERS:
+            continue
+        z = _viz(v)
+        if z is None:
+            continue
+        if k in given_names:
+            z['given'] = True
+        out.append([k, z])
+        if len(out) >= 16:
+            break
+    return out
+
 _CHECK_HELPERS = dict(expect=expect, expect_true=expect_true, printed=printed, uses=uses, calls=calls, decorated=decorated, need=need)
 
 def _format_error(e, filename='<spell>'):
@@ -95,7 +165,16 @@ async def _exec(src, ns, filename):
     if inspect.iscoroutine(r):
         await r
 
-async def _run_program(src, given):
+def _frames(frame):
+    out = []
+    f = frame
+    while f is not None and len(out) < 4:
+        if f.f_code.co_filename == '<spell>':
+            out.append(f)
+        f = f.f_back
+    return out
+
+async def _run_program(src, given, trace=None):
     ns = {'__name__': '__main__'}
     for k, v in (given or {}).items():
         exec(f"{k} = {v}", ns)
@@ -104,13 +183,36 @@ async def _run_program(src, given):
     t0 = time.perf_counter()
     old = sys.stdout
     sys.stdout = tee
+    given_names = set((given or {}).keys())
+    tracer = None
+    if trace is not None:
+        limit = 360
+        def tracer(frame, event, arg):
+            if frame.f_code.co_filename != '<spell>' or len(trace) >= limit:
+                return None
+            if event in ('line', 'return', 'exception'):
+                stack = []
+                for f in _frames(frame):
+                    if f.f_code.co_name == '<module>':
+                        stack.append({'name': '<module>', 'vars': _scope(f.f_globals, given_names)})
+                    else:
+                        stack.append({'name': f.f_code.co_name, 'vars': _scope(dict(f.f_locals))})
+                step = {'line': frame.f_lineno, 'ev': event, 'o': tee.size, 'stack': stack}
+                if event == 'return' and frame.f_code.co_name != '<module>':
+                    step['ret'] = _viz(arg)
+                trace.append(step)
+            return tracer
     try:
+        if tracer:
+            sys.settrace(tracer)
         await _exec(src, ns, '<spell>')
     except BaseException as e:
         if isinstance(e, KeyboardInterrupt):
             raise
         err = _format_error(e)
     finally:
+        if tracer:
+            sys.settrace(None)
         sys.stdout = old
     return ns, tee.text(), err, time.perf_counter() - t0
 
@@ -119,8 +221,12 @@ async def alc_run(src, payload_json):
     builtins.__alc_src__ = src
     mode = p.get('mode', 'run')
     given = p.get('given') or {}
-    ns, out, err, secs = await _run_program(src, given)
-    result = {'out': out, 'error': err, 'ms': round(secs * 1000), 'checks': []}
+    trace = [] if p.get('trace') else None
+    ns, out, err, secs = await _run_program(src, given, trace)
+    result = {'out': out, 'error': err, 'ms': round(secs * 1000), 'checks': [], 'vars': _scope(ns, set(given.keys()))}
+    if trace is not None:
+        result['trace'] = trace
+        result['traceCut'] = len(trace) >= 360
     if mode != 'test' or err:
         return json.dumps(result)
     for chk in p.get('checks', []):
@@ -176,8 +282,8 @@ export async function createCore(pyodide) {
   await pyodide.runPythonAsync(HARNESS);
   const fn = pyodide.globals.get('alc_run');
   return {
-    async run(src, { mode = 'run', given = {}, checks = [] } = {}) {
-      const json = await fn(adaptSource(src), JSON.stringify({ mode, given, checks }));
+    async run(src, { mode = 'run', given = {}, checks = [], trace = false } = {}) {
+      const json = await fn(adaptSource(src), JSON.stringify({ mode, given, checks, trace }));
       return JSON.parse(json);
     },
   };

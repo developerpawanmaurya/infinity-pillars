@@ -27,10 +27,10 @@ function MiniTower() {
       <defs>
         <filter id="hubglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
       </defs>
-      <circle cx="182" cy="34" r="16" fill="#F6E7B8" opacity="0.9" />
-      <circle cx="189" cy="30" r="14" fill="#100C24" />
-      <path d="M70 58 a40 40 0 0 1 80 0 z" fill="#2c2550" stroke="#4b4268" />
-      <path d="M108 30 l26 -20 l4 5 l-26 19 z" fill="#6b5f9e" />
+      <circle cx="182" cy="34" r="16" fill="#E9C46A" stroke="#2B1D12" />
+      <circle cx="189" cy="30" r="14" fill="#F1E6CF" />
+      <path d="M70 58 a40 40 0 0 1 80 0 z" fill="#E8DCC0" stroke="#2B1D12" />
+      <path d="M108 30 l26 -20 l4 5 l-26 19 z" fill="#B8862B" stroke="#2B1D12" />
       {colors.map((c, i) => {
         const n = colors.length - i;
         const w = 120 - (n - 1) * 4;
@@ -39,9 +39,9 @@ function MiniTower() {
         const lit = n <= 4;
         return (
           <g key={c}>
-            <rect x={x} y={y} width={w} height="21" fill="#1f1a3c" stroke="#3b3355" />
+            <rect x={x} y={y} width={w} height="21" fill={lit ? c : "#E2D3B0"} fillOpacity={lit ? 0.35 : 1} stroke="#2B1D12" />
             {[0, 1, 2].map((k) => (
-              <rect key={k} x={x + (w / 4) * (k + 1) - 4} y={y + 6} width="8" height="10" rx="4" fill={lit ? c : '#2a2450'} filter={lit ? 'url(#hubglow)' : undefined} />
+              <rect key={k} x={x + (w / 4) * (k + 1) - 4} y={y + 6} width="8" height="10" rx="4" fill={lit ? '#F5D78A' : '#CFC1A0'} stroke="#2B1D12" strokeWidth="0.8" />
             ))}
           </g>
         );
@@ -58,18 +58,18 @@ export default function PythonHubCard() {
         initial={{ opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.25 }}
-        className="relative overflow-hidden border border-border bg-[#0B0A1A] text-[#EDE7FF] grid lg:grid-cols-[1.1fr_1fr]"
+        className="relative overflow-hidden border-2 border-[#2B1D12] bg-[#F8F1E1] text-[#2B1D12] grid lg:grid-cols-[1.1fr_1fr]"
       >
         <div className="p-8 md:p-12 flex flex-col">
           <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-            <span className="text-[#F5C76B]">Python</span>
-            <span className="text-[#A49CC9]">Beginner to advanced · {ALL_TRIALS.length} trials</span>
+            <span className="text-[#C2412D]">Python</span>
+            <span className="text-[#8A7356]">Beginner to advanced · {ALL_TRIALS.length} trials</span>
           </div>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">The Alchemist's Tower</h2>
-          <p className="mt-6 text-lg leading-relaxed text-[#d8d0f0] max-w-xl">
-            The Archmage has vanished and a grey silence has snuffed out every light in her tower. Relight its eleven floors by casting spells in real Python, running right in your browser, from your first print() to async magic in the Observatory.
+          <h2 className="text-4xl md:text-6xl tracking-tight leading-none" style={{ fontFamily: "'IM Fell English', Georgia, serif" }}>The Alchemist's Tower</h2>
+          <p className="mt-6 text-lg leading-relaxed text-[#5A4430] max-w-xl">
+            The Archmage has vanished and a grey silence has snuffed out every light in her tower. Write real Python spells for the customers of its eleven floors, watch every variable appear on the shelf as your spell runs, running right in your browser, from your first print() to async magic in the Observatory.
           </p>
-          <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#d8d0f0]">
+          <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#5A4430]">
             <li>· print, variables, strings</li>
             <li>· if/elif, loops, break</li>
             <li>· Lists, tuples, dicts, sets</li>
@@ -80,19 +80,19 @@ export default function PythonHubCard() {
             <li>· Decorators and async/await</li>
           </ul>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link to="/learn-skill/python" className="inline-flex items-center gap-2 bg-[#F5C76B] hover:bg-[#FFD88A] text-[#1B1206] px-6 py-3.5 font-bold transition-colors">
+            <Link to="/learn-skill/python" className="inline-flex items-center gap-2 bg-[#C2412D] hover:bg-[#d24c36] text-[#FFF6E6] border-2 border-[#2B1D12] shadow-[3px_4px_0_#2B1D12] px-6 py-3.5 font-bold transition-colors">
               {py?.solved ? 'Back to the tower' : 'Climb the tower'} <ArrowUpRight className="w-4 h-4" />
             </Link>
             {py && (
-              <span className="inline-flex items-center gap-4 text-sm text-[#A49CC9]">
-                <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#F5C76B]" /> {py.rank}</span>
-                <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#F5C76B]" /> {py.stars}</span>
+              <span className="inline-flex items-center gap-4 text-sm text-[#8A7356]">
+                <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#B8862B]" /> {py.rank}</span>
+                <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#B8862B]" /> {py.stars}</span>
                 <span>{py.solved}/{ALL_TRIALS.length} trials</span>
               </span>
             )}
           </div>
         </div>
-        <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#2E2752] bg-[radial-gradient(ellipse_at_50%_0%,rgba(124,58,237,0.28),transparent_60%),radial-gradient(ellipse_at_50%_100%,rgba(245,199,107,0.12),transparent_55%)]">
+        <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#2B1D12] bg-[#F1E6CF]">
           <MiniTower />
         </div>
       </motion.article>
