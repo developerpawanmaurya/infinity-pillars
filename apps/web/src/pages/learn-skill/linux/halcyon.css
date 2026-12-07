@@ -568,3 +568,5 @@ body.gh-body { background: #1d1d19; }
 .gh-manual-page p { line-height: 1.55; color: #3e392d; }
 
 @media (prefers-reduced-motion: reduce) { .gh-root *, .gh-root *::before, .gh-root *::after { animation: none !important; transition: none !important; } }
+.gh-intro { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+@media (max-width: 600px) { .gh-intro-console { padding: 18px 14px 16px; } .gh-intro-screen { padding: 18px 16px; } }
