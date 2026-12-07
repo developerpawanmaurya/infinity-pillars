@@ -193,7 +193,7 @@ export default function Mission({ level, chapter, api, sound, motionOn, onSolved
               <div className="tm-board-title"><span className="tm-dot" style={{ background: color }} /> Live network <span className="tm-how"><MousePointerClick size={13} /> tap stops and signs · <Hand size={13} /> drag signs to move trains</span></div>
               <div className="tm-levers">
                 {levers.map((l) => (
-                  <button key={l.key} className={`tm-lever${l.main ? ' is-main' : ''}${l.danger ? ' is-danger' : ''}`} onClick={() => runFromMap(l.cmd)} disabled={solved} title={`$ ${l.cmd}`}>
+                  <button key={l.key} className={`tm-lever${l.main ? ' is-main' : ''}${l.danger ? ' is-danger' : ''}${l.free ? ' is-free' : ''}`} onClick={() => runFromMap(l.cmd)} disabled={solved} title={`$ ${l.cmd}`}>
                     <span>{l.label}</span><code>{l.cmd.replace(/^git /, '')}</code>
                   </button>
                 ))}
@@ -209,16 +209,18 @@ export default function Mission({ level, chapter, api, sound, motionOn, onSolved
                 empty={repo.s.initialized ? 'No stations yet. The line opens with your first commit.' : 'No network here yet. Every line starts with git init.'}
               />
             </motion.div>
-            <AnimatePresence>
-              {ticker && (
-                <motion.div key={ticker.n} className={`tm-ticker${ticker.ok ? '' : ' is-err'}`} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
-                  <span className="tm-ticker-k">{ticker.ok ? (ticker.via === 'map' ? 'The map ran' : 'You ran') : 'Refused'}</span>
-                  <code>$ {ticker.text}</code>
-                  {ticker.ok && <span className="tm-ticker-k is-right">{ticker.free ? 'free look' : 'move'}</span>}
-                  {!ticker.ok && ticker.err && <span className="tm-ticker-err">{ticker.err}</span>}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <div className={`tm-ticker-slot${ticker && !ticker.ok ? ' is-err' : ''}`}>
+              <AnimatePresence mode="wait">
+                {ticker ? (
+                  <motion.div key={ticker.n} className="tm-ticker" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: 0.18 }}>
+                    <span className="tm-ticker-k">{ticker.ok ? (ticker.via === 'map' ? 'The map ran' : 'You ran') : 'Refused'}</span>
+                    <code>$ {ticker.text}</code>
+                    {ticker.ok && <span className="tm-ticker-k is-right">{ticker.free ? 'free look' : 'counts as a move'}</span>}
+                    {!ticker.ok && ticker.err && <span className="tm-ticker-err">{ticker.err}</span>}
+                  </motion.div>
+                ) : <span key="idle" className="tm-ticker-idle">Every move you make on the map is written here as the real Git command.</span>}
+              </AnimatePresence>
+            </div>
             <AnimatePresence>
               {solved && (
                 <motion.div className="tm-stamp" initial={{ scale: 2.4, opacity: 0, rotate: -18 }} animate={{ scale: 1, opacity: 1, rotate: -8 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>

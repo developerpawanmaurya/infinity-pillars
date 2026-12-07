@@ -51,6 +51,7 @@ export function refActions(repo, ref) {
     const n = ref.name;
     if (n === cur) {
       out.push({ label: `Read the ${n} timetable`, cmd: `git log --oneline ${n}`, note: 'free look' });
+      if (!busy && repo.count('HEAD') > 2) out.push({ label: 'Rewrite the last few stops…', cmd: 'git rebase -i HEAD~{name}', ask: { label: 'How many stops back?', placeholder: '3' } });
       if (!busy) out.push({ label: 'Rename this line…', cmd: 'git branch -m {name}', ask: { label: 'New name', placeholder: n } });
       if (!busy && s.remote) out.push({ label: `Send ${n} to origin`, cmd: s.upstream[n] ? 'git push' : `git push -u origin ${n}` });
       return out;
@@ -177,6 +178,8 @@ export function consoleActions(repo) {
     }
     out.push({ label: 'End the search', cmd: 'git bisect reset', key: 'breset' });
   }
+  out.push({ label: 'Status', cmd: 'git status', key: 'status', free: true });
+  out.push({ label: 'Timetable', cmd: 'git log --oneline --all', key: 'log', free: true });
   if (!op && !s.bisect) {
     const st = repo.status();
     const dirty = st.staged.length || st.unstaged.length;

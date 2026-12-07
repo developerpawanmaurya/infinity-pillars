@@ -43,9 +43,9 @@ export function Timeline({ repo, version, motionOn = true, compact = false, remo
   const headId = remote || plan ? (plan ? repo.headId() : null) : repo.headId();
   const headBranch = remote ? null : repo.onBranch();
   const small = compact || plan;
-  const DX = small ? 74 : dense ? 92 : 112;
+  const DX = small ? 84 : dense ? 120 : 150;
   const DY = small ? 58 : 92;
-  const PAD_X = small ? 38 : 64;
+  const PAD_X = small ? 46 : 92;
   const stack = layout ? Math.max(1, ...layout.nodes.filter((n) => n.y === 0).map((n) => (layout.labels[n.id] || []).length)) : 1;
   const PAD_TOP = small ? 22 + stack * 20 : 30 + stack * 25;
   const X = (n) => PAD_X + n.x * DX;
@@ -196,9 +196,9 @@ export function Timeline({ repo, version, motionOn = true, compact = false, remo
                   ) : (
                     <circle r={r} fill={plan ? PAPER : n.ghost ? PAPER : PAPER} stroke={n.ghost ? n.color : plan ? n.color : INK} strokeWidth={small ? 2.5 : 3.2} strokeDasharray={n.ghost ? '2.5 3' : undefined} />
                   )}
-                  {!small && <text y={r + 16} textAnchor="middle" className="tm-stop-name">{trunc(n.msg, dense ? 14 : 17)}</text>}
+                  {!small && <text y={r + 16} textAnchor="middle" className="tm-stop-name">{trunc(n.msg, dense ? 15 : 20)}</text>}
                   {!small && <text y={r + 29} textAnchor="middle" className="tm-stop-id">{n.ghost ? `${n.id} · closed` : n.id}</text>}
-                  {plan && <text y={r + 13} textAnchor="middle" className="tm-stop-name is-plan">{trunc(n.msg, 12)}</text>}
+                  {plan && <text y={r + 13} textAnchor="middle" className="tm-stop-name is-plan">{trunc(n.msg, 13)}</text>}
                 </motion.g>
               );
             })}

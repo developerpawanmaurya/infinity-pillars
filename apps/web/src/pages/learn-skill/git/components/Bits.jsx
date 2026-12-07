@@ -53,15 +53,18 @@ export function Stars({ n = 0, of = 3, size = 14, animate = false }) {
   return (
     <span className="tm-holes" aria-label={`${n} of ${of} stars`} style={{ '--h': `${size}px` }}>
       {Array.from({ length: of }, (_, i) => (
-        <motion.span
-          key={i}
-          className={i < n ? 'is-on' : ''}
-          initial={animate && i < n ? { scale: 2.2, opacity: 0 } : false}
-          animate={animate && i < n ? { scale: 1, opacity: 1 } : undefined}
-          transition={{ delay: 0.7 + i * 0.32, type: 'spring', stiffness: 420, damping: 18 }}
-        >
-          <svg viewBox="0 0 20 20" width={size} height={size}><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.6l-5.1 2.9L6 11.8 1.7 7.8l5.8-.7z" /></svg>
-        </motion.span>
+        <span key={i} className={i < n ? 'is-on' : ''}>
+          <motion.svg
+            viewBox="0 0 20 20"
+            width={size}
+            height={size}
+            initial={animate && i < n ? { scale: 2.4, opacity: 0, rotate: -40 } : false}
+            animate={animate && i < n ? { scale: 1, opacity: 1, rotate: 0 } : undefined}
+            transition={{ delay: 0.7 + i * 0.32, type: 'spring', stiffness: 420, damping: 18 }}
+          >
+            <path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.6l-5.1 2.9L6 11.8 1.7 7.8l5.8-.7z" />
+          </motion.svg>
+        </span>
       ))}
     </span>
   );

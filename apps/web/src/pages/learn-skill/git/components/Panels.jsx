@@ -219,7 +219,7 @@ export function SystemMap({ progress, onOpen }) {
               </g>
             );
           })}
-          <g transform="translate(40 40)" className="tm-sys-legend">
+          <g transform={`translate(40 ${L.H - 36})`} className="tm-sys-legend">
             <circle cx="8" cy="0" r="8" fill="#FBF8F1" stroke={INK} strokeWidth="4" /><text x="24" y="5">Station = mission</text>
             <rect x="164" y="-9" width="30" height="18" rx="9" fill="#FBF8F1" stroke={INK} strokeWidth="4" /><text x="204" y="5">Interchange = line finale</text>
             <circle cx="400" cy="0" r="8" fill="#DB3026" /><text x="416" y="5">You are here</text>

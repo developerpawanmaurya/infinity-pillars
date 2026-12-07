@@ -27,15 +27,23 @@ export function parseConflict(text) {
 function Junction({ path, text, onWrite, onRun }) {
   const parts = useMemo(() => parseConflict(text), [text]);
   const hunks = parts.filter((p) => p.type === 'conflict');
-  const [pick, setPick] = useState(() => hunks.map(() => null));
+  // For each clash, the lines laid on the result track, in the order picked.
+  const [laid, setLaid] = useState(() => hunks.map(() => null));
   const [manual, setManual] = useState(null);
+  const setHunk = (k, v) => setLaid((all) => all.map((x, i) => (i === k ? v : x)));
+  const toggle = (k, side, i) => {
+    const cur = laid[k] || [];
+    const has = cur.some((x) => x.side === side && x.i === i);
+    setHunk(k, has ? cur.filter((x) => !(x.side === side && x.i === i)) : [...cur, { side, i }]);
+  };
+  const lineOf = (h, x) => (x.side === 'ours' ? h.ours[x.i] : h.theirs[x.i]);
   const compose = () => parts.map((p) => {
     if (p.type === 'text') return p.lines;
     const k = hunks.indexOf(p);
-    const c = pick[k];
-    return c === 'ours' ? p.ours : c === 'theirs' ? p.theirs : c === 'both' ? [...p.ours, ...p.theirs] : [];
+    return (laid[k] || []).map((x) => lineOf(p, x));
   }).flat().join('\n');
-  const ready = pick.every(Boolean);
+  const ready = laid.every(Boolean);
+  const all = (h, side) => (side === 'ours' ? h.ours : h.theirs).map((_, i) => ({ side, i }));
   if (!hunks.length) return null;
   return (
     <div className="tm-junction">
@@ -43,27 +51,46 @@ function Junction({ path, text, onWrite, onRun }) {
         <span className="tm-signal" aria-hidden="true"><i /><i /><i /></span>
         <div>
           <div className="tm-kicker">Signal fault at {path}</div>
-          <div className="tm-junction-title">Two trains want the same track. Throw the points for each clash.</div>
+          <div className="tm-junction-title">Two trains want the same track. Tap lines from either side to lay the track you want, in order.</div>
         </div>
       </div>
       {manual === null ? (
         <>
-          {hunks.map((h, k) => (
-            <div key={k} className="tm-clash">
-              <div className="tm-clash-n">Clash {k + 1} of {hunks.length}</div>
-              <div className="tm-clash-tracks">
-                {[['ours', h.ours, `ours · ${h.oursLabel}`], ['theirs', h.theirs, `theirs · ${h.theirsLabel}`]].map(([side, lines, label]) => (
-                  <button key={side} className={`tm-track tm-track--${side}${pick[k] === side || pick[k] === 'both' ? ' is-on' : ''}`} onClick={() => setPick((p) => p.map((v, i) => (i === k ? side : v)))}>
-                    <span className="tm-track-label">{label}</span>
-                    <pre>{lines.join('\n') || '(nothing)'}</pre>
-                  </button>
-                ))}
+          {hunks.map((h, k) => {
+            const cur = laid[k] || [];
+            return (
+              <div key={k} className="tm-clash">
+                <div className="tm-clash-n">Clash {k + 1} of {hunks.length}</div>
+                <div className="tm-clash-tracks">
+                  {[['ours', h.ours, `ours · ${h.oursLabel}`], ['theirs', h.theirs, `theirs · ${h.theirsLabel}`]].map(([side, lines, label]) => (
+                    <div key={side} className={`tm-track tm-track--${side}`}>
+                      <span className="tm-track-label">{label}</span>
+                      {lines.length ? lines.map((l, i) => {
+                        const pos = cur.findIndex((x) => x.side === side && x.i === i);
+                        return (
+                          <button key={i} className={`tm-track-line${pos >= 0 ? ' is-on' : ''}`} onClick={() => toggle(k, side, i)}>
+                            <span className="tm-track-n">{pos >= 0 ? pos + 1 : '+'}</span>{l || ' '}
+                          </button>
+                        );
+                      }) : <div className="tm-track-line is-empty">(nothing on this side)</div>}
+                    </div>
+                  ))}
+                </div>
+                <div className="tm-result">
+                  <span className="tm-result-k">Result track</span>
+                  {laid[k] === null ? <span className="tm-result-none">tap lines above, or use a shortcut</span> : cur.length ? cur.map((x, n) => <code key={n}>{lineOf(h, x)}</code>) : <span className="tm-result-none">empty: both sides dropped</span>}
+                  <span className="tm-result-quick">
+                    <button className="tm-chip" onClick={() => setHunk(k, all(h, 'ours'))}>all ours</button>
+                    <button className="tm-chip" onClick={() => setHunk(k, all(h, 'theirs'))}>all theirs</button>
+                    <button className="tm-chip" onClick={() => setHunk(k, [...all(h, 'ours'), ...all(h, 'theirs')])}>ours, then theirs</button>
+                    {laid[k] !== null && <button className="tm-chip" onClick={() => setHunk(k, null)}>clear</button>}
+                  </span>
+                </div>
               </div>
-              <button className={`tm-chip${pick[k] === 'both' ? ' is-on' : ''}`} onClick={() => setPick((p) => p.map((v, i) => (i === k ? 'both' : v)))}>Keep both, ours first</button>
-            </div>
-          ))}
+            );
+          })}
           <div className="tm-junction-actions">
-            <button className="tm-btn" disabled={!ready} onClick={() => onWrite(path, compose(), 'points thrown')}><Check size={15} /> Write the resolution</button>
+            <button className="tm-btn tm-btn--go" disabled={!ready} onClick={() => onWrite(path, compose(), 'points thrown')}><Check size={15} /> Write the resolution</button>
             <button className="tm-btn tm-btn--ghost" onClick={() => setManual(ready ? compose() : String(text))}><Pencil size={14} /> Edit by hand</button>
             <span className="tm-or">or the whole file:</span>
             <button className="tm-chip" onClick={() => onRun(`git checkout --ours ${path}`)}>git checkout --ours</button>
