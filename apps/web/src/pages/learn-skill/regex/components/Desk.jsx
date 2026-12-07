@@ -240,7 +240,8 @@ export default function Desk({ level, op, api, sound, motionOn, onSolved }) {
   const isRep = level.mode === 'replace';
   const forcedG = level.mode === 'extract';
 
-  useEffect(() => { api.startLevel(level.id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [level.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { api.startLevel(level.id); }, [level.id]);
 
   const attempt = useMemo(() => ({ pattern, flags, replace: isRep ? replace : undefined }), [pattern, flags, replace, isRep]);
 
@@ -426,7 +427,7 @@ export default function Desk({ level, op, api, sound, motionOn, onSolved }) {
       <section className="cr-bench">
         <div className={`cr-impression${pressing ? ' pressing' : ''}`}>
           <div className="cr-bench-head">
-            <Riso off={ok ? 0 : 1 - score * 0.85} className="cr-bench-title">{ok ? 'Ready to print' : meltdown ? 'Press jammed' : `${Math.round(score * 100)}% in register`}</Riso>
+            <Riso off={ok ? 0 : !started ? 0.35 : 1 - score * 0.85} className="cr-bench-title">{ok ? 'Ready to print' : meltdown ? 'Press jammed' : !started ? 'Set the type' : `${Math.round(score * 100)}% in register`}</Riso>
             <span className="cr-bench-hint">{meltdown
               ? 'The pattern took so long the press had to be stopped. Nested repeats like (\\w+)* can run forever on a failing line.'
               : result?.error ? `Can't read: ${result.error}`
