@@ -10,8 +10,9 @@
 import {
   adjacency, bfsOrder, dfsOrder, dijkstraNext, topoNext, kruskalNext, wouldCycle, edgeId,
   bstFromInserts, bstInsertPath, treeOrder, bstSearchPath, parentOf, chainOrder,
-  dpModel, dpCells, RPN_OPS, OPENERS,
+  dpModel, dpCells, RPN_OPS, OPENERS, heapPath,
 } from './algos.js';
+import { MORE } from './more.js';
 
 const num = (a) => String(a).trim().replace(/[,\s_]/g, '');
 
@@ -30,6 +31,7 @@ export function orderItems(stage) {
 }
 
 export function treeOf(stage) {
+  if (stage.tree.heap) return Object.fromEntries(stage.tree.heap.map((v, i) => [heapPath(i), String(v)]));
   if (stage.tree.inserts) return bstFromInserts(stage.tree.inserts);
   return stage.tree.paths;
 }
@@ -46,6 +48,12 @@ function orderSequence(stage) {
   }
   if (['preorder', 'inorder', 'postorder', 'levelorder'].includes(r)) return treeOrder(treeOf(stage), r);
   if (r === 'search') return bstSearchPath(treeOf(stage), stage.target);
+  if (r === 'memo') {
+    // preorder of the call tree, but a call whose answer is already memoized never starts
+    const t = treeOf(stage);
+    const seen = new Set();
+    return treeOrder(t, 'preorder').filter((p) => (seen.has(t[p]) ? false : seen.add(t[p])));
+  }
   return null; // open-ended rules work move by move
 }
 
@@ -54,6 +62,7 @@ const order = {
   target(stage) {
     if (stage.rule === 'kruskal') return Object.keys(stage.graph.nodes).length - 1;
     if (stage.rule === 'topo') return Object.keys(stage.graph.nodes).length;
+    if (stage.rule === 'set') return stage.targets.length;
     if (stage.rule === 'dijkstra') {
       // every node reachable from the start
       const seen = new Set([stage.start]);
@@ -68,6 +77,7 @@ const order = {
     if (stage.rule === 'topo') return topoNext(stage.graph, st.seq);
     if (stage.rule === 'dijkstra') return dijkstraNext(stage.graph, stage.start, st.seq);
     if (stage.rule === 'kruskal') return kruskalNext(stage.graph, st.seq);
+    if (stage.rule === 'set') return stage.targets.map(String).filter((x) => !st.seq.includes(x));
     const seq = orderSequence(stage);
     return seq.length > st.seq.length ? [seq[st.seq.length]] : [];
   },
@@ -82,30 +92,8 @@ const order = {
     }
     if (stage.rule === 'topo') return 'That one still has a prerequisite you have not taken yet.';
     if (stage.rule === 'dijkstra') return 'Some other unvisited node has a smaller tentative distance.';
+    if (stage.rule === 'memo') return 'That answer is already in the memo, so the call returns at once and never starts its own children.';
     return stage.wrong || 'Not that one. Think about the rule again.';
-  },
-};
-
-// ── choice ──
-const choice = {
-  init: () => ({ picked: null }),
-  accept: (stage) => [String(stage.answer)],
-  apply: (stage, st, a) => ({ picked: a }),
-  done: (stage, st) => st.picked !== null,
-  why: (stage, st, a) => stage.whyNot?.[a] || 'That will not work here.',
-};
-
-// ── number ──
-const number = {
-  init: () => ({ got: null }),
-  accept: (stage) => [String(stage.answer)],
-  normalize: num,
-  apply: (stage, st, a) => ({ got: a }),
-  done: (stage, st) => st.got !== null,
-  why: (stage, st, a) => {
-    const n = Number(num(a));
-    if (Number.isNaN(n)) return 'Type a number.';
-    return n < stage.answer ? 'Too low.' : 'Too high.';
   },
 };
 
@@ -158,6 +146,7 @@ const swap = {
 const probe = {
   init: (stage) => ({ lo: 0, hi: stage.values.length - 1, probes: [], found: null }),
   accept(stage, st) {
+    if (stage.mode === 'first') return [String(Math.floor((st.lo + st.hi) / 2))];
     if (st.lo > st.hi) return ['absent'];
     const a = Math.floor((st.lo + st.hi) / 2);
     const b = Math.ceil((st.lo + st.hi) / 2);
@@ -166,6 +155,13 @@ const probe = {
   apply(stage, st, a) {
     if (a === 'absent') return { ...st, found: -1 };
     const m = Number(a);
+    if (stage.mode === 'first') {
+      // values are 1 (broken) or 0 (sound); the first broken one is the answer
+      const next = stage.values[m] ? { ...st, hi: m } : { ...st, lo: m + 1 };
+      next.probes = [...st.probes, m];
+      if (next.lo >= next.hi) next.found = next.lo;
+      return next;
+    }
     const v = stage.values[m];
     const probes = [...st.probes, m];
     if (v === stage.target) return { ...st, probes, found: m };
@@ -176,6 +172,7 @@ const probe = {
     if (a === 'absent') return 'Not yet. There is still unexplored ground between the markers.';
     const m = Number(a);
     if (m < st.lo || m > st.hi) return 'That tile is outside the markers. It was already ruled out.';
+    if (stage.mode === 'first') return 'Test the middle of what is still unknown. Lower middle if there are two.';
     return 'Probe the middle of the remaining range. That halves it every time.';
   },
 };
@@ -186,21 +183,30 @@ export function hashOf(stage, key) {
   if (stage.hash === 'len') return key.length % stage.size;
   return key % stage.size;
 }
+function prefilled(stage) {
+  const table = Array.from({ length: stage.size }, () => []);
+  for (const k of stage.prefill || []) table[hashOf(stage, k)].push(k);
+  return table;
+}
+const bucketKeys = (stage) => stage.lookups || stage.keys;
 const bucket = {
-  init: (stage) => ({ table: Array.from({ length: stage.size }, () => []), i: 0 }),
+  init: (stage) => ({ table: prefilled(stage), i: 0, peeks: [] }),
   accept(stage, st) {
-    if (st.i >= stage.keys.length) return [];
+    if (st.i >= bucketKeys(stage).length) return [];
+    if (stage.lookups) return [String(hashOf(stage, stage.lookups[st.i]))];
     let h = hashOf(stage, stage.keys[st.i]);
     if (stage.collide === 'linear') while (st.table[h].length) h = (h + 1) % stage.size;
     return [String(h)];
   },
   apply(stage, st, a) {
+    if (stage.lookups) return { ...st, i: st.i + 1, peeks: [...st.peeks, Number(a)] };
     const table = st.table.map((b) => [...b]);
     table[Number(a)].push(stage.keys[st.i]);
-    return { table, i: st.i + 1 };
+    return { ...st, table, i: st.i + 1 };
   },
-  done: (stage, st) => st.i >= stage.keys.length,
+  done: (stage, st) => st.i >= bucketKeys(stage).length,
   why(stage, st, a) {
+    if (stage.lookups) return `Hash it: ${stage.lookups[st.i]} % ${stage.size}. Only that one vault can hold it.`;
     const h = hashOf(stage, stage.keys[st.i]);
     if (Number(a) !== h && (stage.collide !== 'linear' || !st.table[h].length)) return 'Work out the hash again: that is not where this key lands.';
     if (stage.collide === 'linear') return 'Linear probing: if the slot is taken, step right (wrapping around) to the next empty one.';
@@ -349,7 +355,7 @@ const grid = {
   },
 };
 
-export const MECH = { order, choice, number, swap, probe, bucket, bst, heap, twoptr, stack, grid };
+export const MECH = { order, swap, probe, bucket, bst, heap, twoptr, stack, grid, ...MORE };
 
 export const initStage = (stage) => MECH[stage.kind].init(stage);
 

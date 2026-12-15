@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Flame, Award, Settings, Map as MapIcon, BookOpen, Volume2, VolumeX, Sparkles, Trash2, ArrowRight, RotateCcw, Lock } from 'lucide-react';
 import Foe from './Foe.jsx';
+import { RelicGlyph, Seal } from './Glyphs.jsx';
 import { BADGES, RANKS, rankFor, roomOpen, depthCleared } from '../state/progress.js';
 import { DEPTHS, ALL_ROOMS } from '../data/depths.js';
 import { sfx } from '../audio.js';
@@ -14,8 +15,8 @@ export function Hud({ progress, screen, stars, onMap, onCodex, onBadges, onSetti
   return (
     <header className="dg-hud">
       <button className="dg-logo" onClick={onMap} aria-label="Back to the map">
-        <span className="dg-logo-mark">⛧</span>
         <span className="dg-logo-text">Depths of <em>Log N</em></span>
+        <span className="dg-logo-sub">a delver's field journal</span>
       </button>
       <div className="dg-hud-stats">
         <div className="dg-hud-rank" title={r.next ? `${(r.next.xp - progress.xp).toLocaleString()} XP to ${r.next.name}` : 'Top rank'}>
@@ -25,7 +26,7 @@ export function Hud({ progress, screen, stars, onMap, onCodex, onBadges, onSetti
         </div>
         <div className="dg-pill" title={`Day streak (best ${progress.streak.best}). Each day in a row adds 5% XP, up to +50%.`}><Flame size={14} /> {progress.streak.days}</div>
         <div className="dg-pill" title="Stars">★ {stars}<span className="dg-dim">/{ALL_ROOMS.length * 3}</span></div>
-        <div className="dg-relics" title="Relics">{DEPTHS.map((d) => <span key={d.id} className={relics.includes(d) ? 'is-on' : ''} title={relics.includes(d) ? d.relic.name : 'Unclaimed relic'}>{d.relic.icon}</span>)}</div>
+        <div className="dg-relics" title="Relics">{DEPTHS.map((d) => <span key={d.id} className={relics.includes(d) ? 'is-on' : ''} title={relics.includes(d) ? d.relic.name : 'Unclaimed relic'}><RelicGlyph id={d.relic.id} size={17} /></span>)}</div>
       </div>
       <nav className="dg-hud-nav">
         <button className={cls('dg-icon-btn', screen === 'map' && 'is-active')} onClick={onMap} title="Dungeon map" aria-label="Dungeon map"><MapIcon size={18} /></button>
@@ -53,7 +54,8 @@ export function Intro({ progress, onStart }) {
     return () => clearTimeout(id);
   }, [step]);
   return (
-    <div className="dg-intro">
+    <div className="dg-intro dg-cover">
+      <div className="dg-cover-corner is-tl" aria-hidden="true" /><div className="dg-cover-corner is-tr" aria-hidden="true" /><div className="dg-cover-corner is-bl" aria-hidden="true" /><div className="dg-cover-corner is-br" aria-hidden="true" />
       <div className="dg-intro-foes" aria-hidden="true">
         <Foe foe={{ body: 'slime', hue: 140 }} size={110} />
         <Foe foe={{ body: 'golem', hue: 0, horns: true }} boss size={170} />
@@ -73,8 +75,8 @@ export function Intro({ progress, onStart }) {
         </div>
       </form>
       <ul className="dg-intro-facts">
-        <li>11 depths · 56 rooms · 11 relics to claim</li>
-        <li>From arrays and Big-O to graphs and dynamic programming</li>
+        <li>11 depths · 56 chambers · 11 relics to claim</li>
+        <li>No quizzes: every trial is done with your own hands</li>
         <li>Your progress saves on this device</li>
       </ul>
     </div>
@@ -94,7 +96,7 @@ export function Codex({ progress, onOpenRoom }) {
             {d.rooms.map((r) => {
               const open = roomOpen(progress, r) && progress.seen[r.id];
               return open ? (
-                <article key={r.id} className="dg-codex-card">
+                <article key={r.id} className="dg-codex-card dg-sheet">
                   <div className="dg-kicker">{r.title}</div>
                   <h3>{r.lesson.title}</h3>
                   <p>{r.lesson.text}</p>
@@ -120,7 +122,7 @@ function Modal({ title, onClose, children, wide }) {
   }, [onClose]);
   return (
     <motion.div className="dg-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div className={cls('dg-modal', wide && 'is-wide')} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+      <motion.div className={cls('dg-modal dg-sheet', wide && 'is-wide')} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="dg-modal-head"><h2>{title}</h2><button className="dg-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
         {children}
       </motion.div>
@@ -145,7 +147,7 @@ export function BadgesModal({ progress, onClose }) {
               const hide = kind === 'Secret' && !got;
               return (
                 <div key={b.id} className={cls('dg-badge', got && 'is-got')}>
-                  <span className="dg-badge-icon">{hide ? '❔' : b.icon}</span>
+                  <Seal badge={b} got={got} hidden={hide} size={50} />
                   <span><b>{hide ? '???' : b.name}</b><small>{hide ? 'A secret. Keep exploring.' : b.how}</small><small className="dg-gold">+{b.xp} XP</small></span>
                 </div>
               );
@@ -201,8 +203,9 @@ export function Victory({ reward, room, depth, sound, hasNext, onNext, onMap, on
   const final = room.final;
   return (
     <motion.div className="dg-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className={cls('dg-victory', final && 'is-final')} initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} style={{ '--dc': depth.color }}>
-        <div className="dg-kicker">{final ? 'The dungeon is free' : room.boss ? 'Guardian defeated' : 'Room cleared'}</div>
+      <motion.div className={cls('dg-victory dg-sheet', final && 'is-final')} initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} style={{ '--dc': depth.color }}>
+        <motion.div className="dg-victory-seal" initial={{ scale: 2.4, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -8 }} transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.15 }} aria-hidden="true">{room.boss ? <RelicGlyph id={depth.relic.id} size={30} /> : '✓'}</motion.div>
+        <div className="dg-kicker">{final ? 'The dungeon is free' : room.boss ? 'Guardian defeated' : 'Chamber cleared'}</div>
         <h2>{final ? 'The Brute has fallen' : `${room.foe.name} defeated`}</h2>
         {final && <p className="dg-story">It tried every combination. You remembered the answers. The Memory Throne is yours, Master of Log N.</p>}
         <div className="dg-victory-stars">
@@ -215,15 +218,21 @@ export function Victory({ reward, room, depth, sound, hasNext, onNext, onMap, on
           {reward.mistakes} mistake{reward.mistakes === 1 ? '' : 's'} · {reward.hints} hint{reward.hints === 1 ? '' : 's'}{reward.oracle ? ' · Oracle used' : ''} · {Math.round(reward.elapsed)}s{reward.bonus > 0 ? ` · streak +${Math.round(reward.bonus * 100)}%` : ''}
         </div>
         {reward.stars < 3 && <p className="dg-small dg-dim">For 3 stars: no mistakes and no hints.</p>}
+        {reward.notes?.length > 0 && (
+          <div className="dg-victory-notes">
+            <div className="dg-kicker">What you saw</div>
+            {reward.notes.map((n, i) => <p key={i}>{n}</p>)}
+          </div>
+        )}
         {relic && (
           <motion.div className="dg-relic-get" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.2 }}>
-            <span className="dg-relic-icon">{depth.relic.icon}</span>
+            <span className="dg-relic-icon"><RelicGlyph id={depth.relic.id} size={34} /></span>
             <span><span className="dg-kicker">Relic claimed</span><b>{depth.relic.name}</b><small>{depth.relic.blurb}</small></span>
           </motion.div>
         )}
         {reward.earned.filter((b) => b.kind !== 'Relic').length > 0 && (
           <div className="dg-victory-badges">
-            {reward.earned.filter((b) => b.kind !== 'Relic').map((b) => <span key={b.id} className="dg-chip is-gold">{b.icon} {b.name}</span>)}
+            {reward.earned.filter((b) => b.kind !== 'Relic').map((b) => <span key={b.id} className="dg-victory-badge"><Seal badge={b} got size={34} /> {b.name}</span>)}
           </div>
         )}
         {reward.ranked && <div className="dg-victory-rank">New rank: <b>{reward.ranked.name}</b> · {reward.ranked.perk}</div>}
@@ -249,7 +258,7 @@ export function Toasts({ events, onDismiss, sound }) {
       <AnimatePresence>
         {events.slice(0, 3).map((e) => (
           <motion.div key={e.id} className="dg-toast" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 60, opacity: 0 }} onClick={() => onDismiss(e.id)}>
-            <div className="dg-toast-icon">{e.type === 'badge' ? e.badge.icon : '🏅'}</div>
+            <div className="dg-toast-icon">{e.type === 'badge' ? <Seal badge={e.badge} got size={40} /> : <Seal badge={{ id: 'rank', kind: 'Feat' }} got size={40} />}</div>
             <div><div className="dg-kicker">{e.type === 'badge' ? 'Achievement' : 'New rank'}</div><div className="dg-toast-title">{e.type === 'badge' ? e.badge.name : e.rank.name}</div><div className="dg-small dg-dim">{e.type === 'badge' ? `${e.badge.how} · +${e.badge.xp} XP` : e.rank.perk}</div></div>
           </motion.div>
         ))}

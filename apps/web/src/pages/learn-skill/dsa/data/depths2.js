@@ -1,5 +1,5 @@
 // Depths 7–11: trees, heaps, graphs, weighted paths and dynamic programming.
-import { bfsDist, dijkstraAll, mstWeight } from '../engine/algos.js';
+import { heapPath } from '../engine/algos.js';
 
 const code = (s) => s.replace(/^\n/, '').replace(/\s+$/, '');
 
@@ -28,7 +28,18 @@ const WARDEN = {
   nodes: { S: [6, 50], P: [26, 16], Q: [26, 84], R: [48, 50], U: [64, 14], V: [66, 86], W: [86, 34], X: [94, 72] },
   edges: [['S', 'P', 2], ['S', 'Q', 8], ['P', 'R', 3], ['Q', 'R', 1], ['P', 'U', 7], ['R', 'U', 2], ['R', 'V', 4], ['Q', 'V', 9], ['U', 'W', 3], ['V', 'X', 2], ['W', 'X', 1], ['R', 'W', 8]],
 };
-const FIB_CALLS = { '': 'f(4)', L: 'f(3)', R: 'f(2)', LL: 'f(2)', LR: 'f(1)', RL: 'f(1)', RR: 'f(0)', LLL: 'f(1)', LLR: 'f(0)' };
+const TOLL = {
+  nodes: { A: [10, 50], B: [36, 14], C: [64, 14], D: [90, 50], E: [50, 88] },
+  edges: [['A', 'D', 10], ['A', 'B', 1], ['B', 'C', 2], ['C', 'D', 1], ['A', 'E', 6], ['E', 'D', 7]],
+};
+const EMBERS = [1, 3, 2, 7, 4, 5, 9, 8, 10, 6];
+// the call tree of naive fib(n), as tree paths
+function fibCalls(n, p = '', out = {}) {
+  out[p] = `f(${n})`;
+  if (n >= 2) { fibCalls(n - 1, `${p}L`, out); fibCalls(n - 2, `${p}R`, out); }
+  return out;
+}
+const FIB_CALLS = fibCalls(4);
 
 export const DEPTHS_B = [
   {
@@ -76,7 +87,6 @@ while node and node.val != t:
         hints: ['37 < 45: go left.', 'Only tap nodes on the path you would actually compare.'],
         stages: [
           { kind: 'order', layout: 'tree', rule: 'search', target: 37, prompt: 'Search for 37. Tap each node you compare against, root first.', tree: { inserts: [45, 25, 70, 10, 35, 60, 90, 30, 40, 37] }, wrong: 'That node is not on the search path.' },
-          { kind: 'number', prompt: 'How many comparisons did that search take?', answer: 5 },
         ],
       },
       {
@@ -92,7 +102,6 @@ while q:
         hints: ['Finish a whole level before going deeper.', 'Within a level, left to right.'],
         stages: [
           { kind: 'order', layout: 'tree', rule: 'levelorder', prompt: 'Level order: top to bottom, left to right.', tree: { inserts: [8, 4, 12, 2, 6, 10, 14, 1] } },
-          { kind: 'choice', relics: true, prompt: 'Which structure drives level-order traversal?', options: ['stack', 'queue', 'heap', 'hash'], answer: 1 },
         ],
       },
       {
@@ -108,8 +117,6 @@ insert 10, 20, 30, 40, 50 ->
         hints: ['Each new value is bigger than everything so far.', 'Postorder: left, right, then the node.'],
         stages: [
           { kind: 'bst', prompt: 'Insert the sorted seeds.', inserts: [10, 20, 30, 40, 50] },
-          { kind: 'choice', prompt: 'Searching this tree is now…', options: ['O(log n)', 'O(n): it is a chain', 'O(1)'], answer: 1 },
-          { kind: 'choice', prompt: 'How do real libraries prevent this?', options: ['Shuffle the input', 'Self-balancing trees like AVL or red-black', 'Use bigger numbers'], answer: 1 },
           { kind: 'order', layout: 'tree', rule: 'postorder', prompt: 'Fell the treant safely: tap nodes in postorder (children before parent).', tree: { inserts: [40, 20, 60, 10, 30, 50] } },
         ],
       },
@@ -129,11 +136,11 @@ h = []
 heapq.heappush(h, 5)
 heapq.heappush(h, 2)
 heapq.heappop(h)   # 2, the smallest`) },
-        hints: ['Children of i: 2i + 1 and 2i + 2.', 'Parent of i: (i − 1) // 2.'],
+        hints: ['Children of i: 2i + 1 and 2i + 2.', 'Parent of i: (i − 1) // 2, rounded down.'],
         stages: [
-          { kind: 'choice', relics: true, prompt: 'Always take the most urgent task next, while new tasks keep arriving. Which structure?', options: ['queue', 'heap', 'stack', 'array'], answer: 1 },
-          { kind: 'number', prompt: 'In an array heap, what is the index of the LEFT child of index 2?', answer: 5 },
-          { kind: 'number', prompt: 'And the parent of index 9?', answer: 4 },
+          { kind: 'order', layout: 'tree', rule: 'set', tree: { heap: EMBERS }, targets: [heapPath(3), heapPath(4)], prompt: 'The heap lives in an array; each node shows its index. Tap both children of index 1. (Children of i sit at 2i + 1 and 2i + 2.)', wrong: '2 × 1 + 1 = 3 and 2 × 1 + 2 = 4.', note: 'No pointers needed: the shape is always complete, so arithmetic finds every child.' },
+          { kind: 'order', layout: 'tree', rule: 'set', tree: { heap: EMBERS }, targets: [heapPath(5), heapPath(6)], prompt: 'Now both children of index 2.', wrong: '2 × 2 + 1 = 5 and 2 × 2 + 2 = 6.' },
+          { kind: 'order', layout: 'tree', rule: 'exact', tree: { heap: EMBERS }, sequence: [heapPath(4)], prompt: 'Tap the parent of index 9. (Parent of i: (i − 1) // 2.)', wrong: '(9 − 1) // 2 = 4.', note: 'Every parent is ≤ its children, so the smallest ember is always at index 0, ready in O(1).' },
         ],
       },
       {
@@ -174,7 +181,6 @@ for x in stream:
     if len(top) > k: heapq.heappop(top)  # drop the smallest`) },
         hints: ['The min-heap root is the weakest of your current top k.', 'A min-heap pops smallest first.'],
         stages: [
-          { kind: 'choice', prompt: 'Keep the 10 largest of a million values. Best plan?', options: ['Sort everything: O(n log n)', 'Min-heap of size 10: O(n log 10)', 'Max-heap of all n, then pop 10'], answer: 1 },
           { kind: 'order', layout: 'chips', rule: 'sorted', prompt: 'These sit in a min-heap. Pop until empty: tap them in the order they come out.', items: [{ id: 'a', label: '9' }, { id: 'b', label: '2' }, { id: 'c', label: '7' }, { id: 'd', label: '4' }, { id: 'e', label: '1' }] },
         ],
       },
@@ -205,11 +211,11 @@ graph = {
   'B': ['A', 'D'],
   ...
 }`) },
-        hints: ['Every pair of 5 nodes: 5 × 4 / 2.', 'Sparse means few edges compared with V².'],
+        hints: ['Follow each tunnel out of the glowing cave.', 'Arrows only count in the direction they point.'],
         stages: [
-          { kind: 'choice', relics: true, prompt: 'Cities and the roads between them. Which structure models it?', options: ['tree', 'graph', 'heap', 'stack'], answer: 1 },
-          { kind: 'choice', prompt: 'A million caves, each with about 3 tunnels. Store it as…', options: ['Adjacency matrix', 'Adjacency list'], answer: 1, whyNot: { 0: 'A million × a million grid, nearly all empty.' } },
-          { kind: 'number', prompt: '5 caves, every pair joined by one tunnel. How many tunnels?', answer: 10 },
+          { kind: 'order', layout: 'graph', rule: 'set', graph: WILDS, focus: 'E', targets: ['B', 'C', 'G'], prompt: 'Write E\'s line of the adjacency list: tap every cave joined to E by a tunnel.', wrong: 'No tunnel joins that cave to E.' },
+          { kind: 'order', layout: 'graph', rule: 'set', graph: WILDS, focus: 'A', targets: ['B', 'C'], prompt: 'Now A\'s line.', wrong: 'No tunnel joins that cave to A.' },
+          { kind: 'order', layout: 'graph', rule: 'set', graph: SPELLS, focus: 'Rune', targets: ['Ward', 'Star'], prompt: 'These passages are one-way. Tap every place you can go FROM Rune.', wrong: 'Follow the arrows out of Rune, not into it.', note: 'Each node lists only its own neighbours: O(V + E) memory. A V × V matrix for a million caves would be a trillion cells, almost all empty.' },
         ],
       },
       {
@@ -240,7 +246,6 @@ def dfs(n):
         hints: ['From A go to B (alphabetical), then keep going deeper.', 'Only backtrack when every neighbour is visited.'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'dfs', start: 'A', graph: WILDS, prompt: 'Same caves. DFS from A, neighbours alphabetical.' },
-          { kind: 'choice', relics: true, prompt: 'Without recursion, which structure does DFS use?', options: ['queue', 'stack', 'hash', 'heap'], answer: 1 },
         ],
       },
       {
@@ -257,7 +262,6 @@ while ready:
         hints: ['Ink has no arrows pointing into it.', 'A spell is ready once every arrow into it comes from a spell you have learned.'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'topo', graph: SPELLS, prompt: 'Arrows point from a prerequisite to what needs it. Learn every spell in a valid order.' },
-          { kind: 'choice', prompt: 'If Star also pointed back to Ink, a valid order would…', options: ['Still exist', 'Not exist: it would be a cycle'], answer: 1 },
         ],
       },
       {
@@ -272,7 +276,6 @@ if m not in dist:
         hints: ['Uppercase letters sort before lowercase: S, T, then a, b, …', 'Count the rings: S is 0, a and b are 1, …'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'bfs', start: 'S', graph: MAZE, prompt: 'BFS from S, neighbours alphabetical. Tap nodes in visit order.' },
-          { kind: 'number', prompt: 'How many tunnels on the shortest route from S to T?', answer: bfsDist(MAZE, 'S', 'T') },
         ],
       },
     ],
@@ -288,10 +291,10 @@ if m not in dist:
         lesson: { title: 'When BFS is not enough', text: 'BFS counts edges, so it finds the path with the fewest tunnels, not the lowest total cost. With non-negative weights, use Dijkstra\'s algorithm. With negative weights, Dijkstra can be wrong: use Bellman-Ford.', code: code(`
 A --10--> C           BFS says A->C (1 edge, cost 10)
 A --1--> B --1--> C   cheapest is A->B->C (cost 2)`) },
-        hints: ['Fewest edges is not the same as lowest total cost.', 'Negative weights break Dijkstra\'s "finalize the closest" logic.'],
+        hints: ['Count tunnels first, then add tolls.', 'Three cheap tunnels can beat one expensive one.'],
         stages: [
-          { kind: 'choice', prompt: 'Shortest path by total cost, all costs ≥ 0. Use…', options: ['BFS', 'Dijkstra', 'DFS'], answer: 1 },
-          { kind: 'choice', prompt: 'Some tunnels PAY you (negative costs). Use…', options: ['Dijkstra', 'Bellman-Ford', 'BFS'], answer: 1 },
+          { kind: 'order', layout: 'graph', rule: 'exact', graph: TOLL, sequence: ['A', 'D'], prompt: 'BFS thinks in tunnels. Tap the route from A to D with the FEWEST tunnels, starting at A.', wrong: 'Fewer tunnels than that exist.', note: 'One tunnel. But look at the toll: 10.' },
+          { kind: 'order', layout: 'graph', rule: 'exact', graph: TOLL, sequence: ['A', 'B', 'C', 'D'], prompt: 'Now tap the route from A to D with the lowest total TOLL.', wrong: 'Add up the tolls. There is a cheaper way.', note: 'Three tunnels, toll 4. Fewest edges is not lowest cost: that is why weighted graphs need Dijkstra.' },
         ],
       },
       {
@@ -309,7 +312,6 @@ while pq:
         hints: ['The tentative distances are shown on each node.', 'A→C costs 1, so C is finalized before B.'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'dijkstra', start: 'A', graph: ABYSS, prompt: 'Dijkstra from A. Tap nodes in the order they are finalized.' },
-          { kind: 'number', prompt: 'Cheapest total cost from A to F?', answer: dijkstraAll(ABYSS, 'A').F },
         ],
       },
       {
@@ -323,7 +325,6 @@ for w, a, b in sorted(edges):
         hints: ['Always take the cheapest remaining edge…', '…unless both ends are already connected through bridges you built.'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'kruskal', graph: ISLES, prompt: 'Build bridges Kruskal-style: tap edges (on their cost labels) cheapest first, skipping any that would close a loop.' },
-          { kind: 'number', prompt: 'Total rope used?', answer: mstWeight(ISLES) },
         ],
       },
       {
@@ -333,10 +334,11 @@ for w, a, b in sorted(edges):
 coins 1, 4, 5 — make 8
 greedy:  5, 1, 1, 1   -> 4 coins
 optimal: 4, 4         -> 2 coins`) },
-        hints: ['Try the greedy choice by hand.', 'Dijkstra with a heap pops each node once and pushes per edge.'],
+        hints: ['Greedy: the biggest coin that is not more than what is owed.', 'For the best answer, try 4 + 4.'],
         stages: [
-          { kind: 'number', prompt: 'Coins 1, 4, 5. Greedy (biggest coin first) makes 8 with how many coins?', answer: 4 },
-          { kind: 'choice', prompt: 'Dijkstra with a binary heap on V nodes and E edges costs…', options: ['O(V²·E)', 'O((V + E) log V)', 'O(E)'], answer: 1 },
+          { kind: 'change', mode: 'greedy', coins: [1, 5, 10, 25], amount: 41, prompt: 'The ghast pays 41 the greedy way: always the biggest coin that still fits. Pay like it does.', note: 'With these coins, greedy happens to be optimal: 4 coins.' },
+          { kind: 'change', mode: 'greedy', coins: [1, 4, 5], amount: 8, prompt: 'A cursed purse: coins of 1, 4 and 5. Pay 8 greedily again.', note: 'Greedy grabbed the 5 and was stuck paying 1, 1, 1. Four coins.' },
+          { kind: 'change', mode: 'best', coins: [1, 4, 5], amount: 8, prompt: 'Now beat it. Pay 8 with as few coins as possible.', note: 'Two coins. Greedy never looks back, so it can lock itself out of the best answer. Dijkstra and Kruskal are greedy too, but proven safe.' },
         ],
       },
       {
@@ -348,7 +350,6 @@ dist[Q] = 2 + 3 + 1  # S->P->R->Q is cheaper: 6`) },
         hints: ['Always finalize the smallest tentative distance.', 'Ties: either one is fine.'],
         stages: [
           { kind: 'order', layout: 'graph', rule: 'dijkstra', start: 'S', graph: WARDEN, prompt: 'Dijkstra from S. Finalize nodes in order.' },
-          { kind: 'number', prompt: 'Lowest toll from S to X?', answer: dijkstraAll(WARDEN, 'S').X },
         ],
       },
     ],
@@ -367,11 +368,10 @@ from functools import cache
 @cache
 def fib(n):
     return n if n < 2 else fib(n - 1) + fib(n - 2)`) },
-        hints: ['A call runs before its children, left child first: preorder.', 'Count every node in the call tree.'],
+        hints: ['A call starts before its children, left child first: preorder.', 'With a memo, the first f(k) on the far left computes it; every later f(k) is free.'],
         stages: [
-          { kind: 'order', layout: 'tree', rule: 'preorder', prompt: 'fib(4) calls fib(3) then fib(2). Tap the calls in the order they START.', tree: { paths: FIB_CALLS } },
-          { kind: 'number', prompt: 'How many calls in total for fib(4)?', answer: 9 },
-          { kind: 'choice', prompt: 'With memoization, fib(n) takes…', options: ['O(2ⁿ)', 'O(n)', 'O(n²)'], answer: 1 },
+          { kind: 'order', layout: 'tree', rule: 'preorder', prompt: 'fib(4) calls fib(3) then fib(2). Tap the calls in the order they START.', tree: { paths: FIB_CALLS }, note: 'Nine calls for fib(4). f(2) ran twice, f(1) three times. Naive fib grows like O(2ⁿ).' },
+          { kind: 'order', layout: 'tree', rule: 'memo', prompt: 'Same idea with a memo, on fib(5). A call whose answer is already written down returns at once. Tap only the calls that really run.', tree: { paths: fibCalls(5) }, note: 'Six of fifteen calls did any work. With memoization every f(k) is computed once: O(n).' },
         ],
       },
       {
@@ -436,9 +436,7 @@ for i, (w, v) in enumerate(items, 1):
             dp[i][c] = max(dp[i][c], v + dp[i-1][c - w])`) },
         hints: ['Skip = the cell above. Take = value + the cell above, w columns to the left.', 'A row can only use items up to and including its own.'],
         stages: [
-          { kind: 'choice', prompt: 'Trying every subset of n treasures takes…', options: ['O(n²)', 'O(2ⁿ)', 'O(n log n)'], answer: 1 },
           { kind: 'grid', rule: 'knap', cap: 5, items: [{ name: 'Lamp', w: 2, v: 3 }, { name: 'Idol', w: 3, v: 4 }, { name: 'Crown', w: 4, v: 5 }], prompt: 'Best value for each bag size using the items so far.', cellHelp: 'max(skip = above, take = value + above-and-w-left).' },
-          { kind: 'choice', prompt: 'The table took…', options: ['O(n · W) work', 'O(2ⁿ) work', 'O(n!) work'], answer: 0 },
         ],
       },
     ],
