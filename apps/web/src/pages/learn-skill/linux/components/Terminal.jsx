@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Ansi } from './Bits.jsx';
+import { Ansi, Dymo, Lamp } from './Bits.jsx';
 import { normalize } from '../engine/vfs.js';
 import { COMMANDS } from '../engine/commands.js';
 import { BUILTINS } from '../engine/shell.js';
@@ -66,6 +66,7 @@ const Terminal = forwardRef(function Terminal({ sh, onCommand, onTab, onNano, so
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const lastTab = useRef(0);
+  const [alarm, setAlarm] = useState(false);
 
   const push = useCallback((items) => {
     setLines((ls) => {
@@ -93,6 +94,7 @@ const Terminal = forwardRef(function Terminal({ sh, onCommand, onTab, onNano, so
     const out = res.chunks.map((c) => ({ id: nid(), kind: c.stream, text: c.text }));
     if (res.clear) setLines(out); else push([echo, ...out]);
     if (sound) (res.code && res.code !== 0 && res.err ? sfx.error : sfx.enter)();
+    if (res.code && res.err) { setAlarm(true); setTimeout(() => setAlarm(false), 520); }
     if (res.interactive && onNano) onNano(res.interactive);
     onCommand?.(full, res);
     force((n) => n + 1);
@@ -158,34 +160,37 @@ const Terminal = forwardRef(function Terminal({ sh, onCommand, onTab, onNano, so
   };
 
   return (
-    <div className={`gh-term ${className}`} onMouseUp={() => { if (!window.getSelection()?.toString()) inputRef.current?.focus(); }}>
+    <div className={`gh-term gh-hw gh-term-frame${alarm ? ' is-alarm' : ''} ${className}`} onMouseUp={() => { if (!window.getSelection()?.toString()) inputRef.current?.focus(); }}>
       <div className="gh-term-bar">
-        <span className="gh-term-dots"><i /><i /><i /></span>
-        <span className="gh-term-title">{title || `${sh.user.name}@${sh.host}: ${sh.prompt.path}`}</span>
+        <Dymo>{title || 'Main terminal · tty1'}</Dymo>
+        <span className="gh-term-title" />
         <span className="gh-term-hint">Tab completes · ↑↓ history · Ctrl+L clears</span>
+        <Lamp state={alarm ? 'red' : locked ? 'green' : 'amber'} />
       </div>
-      <div className="gh-term-scroll" ref={scrollRef}>
-        {lines.map((l) => (
-          <div key={l.id} className={`t-line t-${l.kind}`}>
-            {l.kind === 'cmd' ? <><Prompt p={l.prompt} /><span className="t-typed">{l.text}</span></> : <Ansi text={l.text} />}
-          </div>
-        ))}
-        <label className="t-line t-input-row">
-          {!locked && <Prompt p={buffer ? null : sh.prompt} />}
-          <input
-            ref={inputRef}
-            className="t-input"
-            value={input}
-            onChange={(e) => { setInput(e.target.value); histIdx.current = null; }}
-            onKeyDown={onKey}
-            disabled={locked}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            autoComplete="off"
-            aria-label="Terminal input"
-          />
-        </label>
+      <div className="gh-term-glass gh-crt">
+        <div className="gh-term-scroll" ref={scrollRef}>
+          {lines.map((l) => (
+            <div key={l.id} className={`t-line t-${l.kind}`}>
+              {l.kind === 'cmd' ? <><Prompt p={l.prompt} /><span className="t-typed">{l.text}</span></> : <Ansi text={l.text} />}
+            </div>
+          ))}
+          <label className="t-line t-input-row">
+            {!locked && <Prompt p={buffer ? null : sh.prompt} />}
+            <input
+              ref={inputRef}
+              className="t-input"
+              value={input}
+              onChange={(e) => { setInput(e.target.value); histIdx.current = null; }}
+              onKeyDown={onKey}
+              disabled={locked}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
+              aria-label="Terminal input"
+            />
+          </label>
+        </div>
       </div>
     </div>
   );
