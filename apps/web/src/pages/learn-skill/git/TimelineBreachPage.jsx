@@ -6,10 +6,9 @@ import { ArrowLeft } from 'lucide-react';
 import { CHAPTERS, ALL_LEVELS, LEVEL_BY_ID } from './data/levels.js';
 import { useProgress, levelOpen, chapterOpen } from './state/progress.js';
 import { setSoundEnabled } from './audio.js';
-import { TimeField } from './components/Bits.jsx';
 import Mission from './components/Mission.jsx';
-import { Hud, Intro, ChronoMap, Codex, RestoredScene, BadgesModal, SettingsModal, Toasts } from './components/Panels.jsx';
-import './breach.css';
+import { Hud, Intro, SystemMap, DepartureBoard, Codex, RestoredScene, BadgesModal, SettingsModal, Toasts } from './components/Panels.jsx';
+import './transit.css';
 
 export default function TimelineBreachPage() {
   const api = useProgress();
@@ -27,8 +26,8 @@ export default function TimelineBreachPage() {
   const chapter = level ? CHAPTERS[level.chapterN - 1] : null;
 
   useEffect(() => {
-    document.body.classList.add('suppress-custom-cursor', 'tb-body');
-    return () => document.body.classList.remove('suppress-custom-cursor', 'tb-body');
+    document.body.classList.add('suppress-custom-cursor', 'tm-body');
+    return () => document.body.classList.remove('suppress-custom-cursor', 'tm-body');
   }, []);
   useEffect(() => { setSoundEnabled(progress.settings.sound); }, [progress.settings.sound]);
   useEffect(() => { window.scrollTo(0, 0); }, [screen, levelId]);
@@ -55,21 +54,19 @@ export default function TimelineBreachPage() {
   const openChapters = CHAPTERS.filter((c) => chapterOpen(progress, c)).length;
 
   return (
-    <div className={`tb-root${motionOn ? '' : ' no-motion'}`}>
+    <div className={`tm-root${motionOn ? '' : ' no-motion'}`}>
       <Helmet>
         <title>Timeline Breach: learn Git by repairing history | Infinity Pillars</title>
         <meta name="description" content="A time-travel puzzle game that teaches Git with real commands in your browser. Branch, merge, rebase, stash, bisect and push to save the Prime Timeline, from git init to interactive rebase." />
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/git" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
       </Helmet>
-      <TimeField on={motionOn} />
-      <div className="tb-glow" aria-hidden="true" />
 
       {screen === 'intro' ? (
         <>
-          <Link to="/learn-skill" className="tb-back"><ArrowLeft size={14} /> All skill games</Link>
+          <Link to="/learn-skill" className="tm-back tm-back--float"><ArrowLeft size={14} /> All skill games</Link>
           <Intro progress={progress} onStart={(name) => api.setAgent(name)} />
         </>
       ) : (
@@ -85,18 +82,19 @@ export default function TimelineBreachPage() {
             onBadges={() => setModal('badges')}
             onSettings={() => setModal('settings')}
           />
-          <main className="tb-main">
+          <main className="tm-main">
             {screen === 'map' && (
-              <div className="tb-map-screen">
-                <div className="tb-map-head">
+              <div className="tm-map-screen">
+                <div className="tm-map-head">
                   <div>
-                    <div className="tb-kicker">Chrono map · {solvedCount} of {ALL_LEVELS.length} missions · {openChapters} of {CHAPTERS.length} eras open</div>
-                    <h1 className="tb-page-title">{progress.agent ? `Agent ${progress.agent}` : 'The Chrono Map'}</h1>
-                    <p className="tb-dim">Every mission is a commit on the road to saving the Prime Timeline. Finish a chapter's finale to open the next era.</p>
+                    <div className="tm-kicker">System map · {solvedCount} of {ALL_LEVELS.length} stations restored · {openChapters} of {CHAPTERS.length} lines open</div>
+                    <h1 className="tm-page-title">{progress.agent ? `Dispatcher ${progress.agent}` : 'The System Map'}</h1>
+                    <p className="tm-lede">Each line teaches one part of Git. Restore every station on a line to open the interchange to the next one.</p>
+                    <Link to="/learn-skill" className="tm-back"><ArrowLeft size={14} /> All skill games</Link>
                   </div>
-                  <Link to="/learn-skill" className="tb-back tb-back--inline"><ArrowLeft size={14} /> All skill games</Link>
+                  <DepartureBoard progress={progress} onOpen={openLevel} />
                 </div>
-                <ChronoMap progress={progress} onOpen={openLevel} />
+                <SystemMap progress={progress} onOpen={openLevel} />
               </div>
             )}
             {screen === 'mission' && level && (

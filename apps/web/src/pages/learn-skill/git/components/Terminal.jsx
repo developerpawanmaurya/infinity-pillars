@@ -89,26 +89,26 @@ const Terminal = forwardRef(function Terminal({ repo, version, lines, onRun, sou
   };
 
   return (
-    <div className="tb-term" onClick={(e) => { if (!window.getSelection()?.toString() && e.target.tagName !== 'BUTTON') input.current?.focus(); }}>
-      <div className="tb-term-bar">
-        <span className="tb-term-dots"><i /><i /><i /></span>
-        <span className="tb-term-title">bureau terminal · /prime-timeline</span>
-        {state && <span className="tb-term-state">{state}</span>}
+    <div className="tm-term" onClick={(e) => { if (!window.getSelection()?.toString() && e.target.tagName !== 'BUTTON') input.current?.focus(); }}>
+      <div className="tm-term-bar">
+        <span className="tm-term-dots"><i /><i /><i /></span>
+        <span className="tm-term-title">dispatch · /prime-timeline</span>
+        {state && <span className="tm-term-state">{state}</span>}
       </div>
-      <div className="tb-term-out" ref={scroller} aria-live="polite">
+      <div className="tm-term-out" ref={scroller} aria-live="polite">
         {lines.map((l, i) => (l.cmd ? (
-          <div key={i} className="tb-term-line is-cmd"><span className="tb-term-ps">{l.where || '~'}{l.state ? <em> {l.state}</em> : null} $</span> {l.text}</div>
+          <div key={i} className="tm-term-line is-cmd"><span className="tm-term-ps">{l.where || '~'}{l.state ? <em> {l.state}</em> : null} $</span> {l.text}{l.via === 'map' && <span className="tm-via">via map</span>}</div>
         ) : (
-          <div key={i} className={`tb-term-line tone-${l.tone || 'plain'}`}>{l.text || ' '}</div>
+          <div key={i} className={`tm-term-line tone-${l.tone || 'plain'}`}>{l.text || ' '}</div>
         )))}
       </div>
       {suggest.length > 0 && (
-        <div className="tb-term-suggest">{suggest.map((s) => <button key={s} onClick={() => { const { cur } = completions(repo, value); setValue(value.slice(0, value.length - cur.length) + s + ' '); setSuggest([]); input.current?.focus(); }}>{s}</button>)}</div>
+        <div className="tm-term-suggest">{suggest.map((s) => <button key={s} onClick={() => { const { cur } = completions(repo, value); setValue(value.slice(0, value.length - cur.length) + s + ' '); setSuggest([]); input.current?.focus(); }}>{s}</button>)}</div>
       )}
-      <div className="tb-term-in">
-        <label htmlFor="tb-term-input" className="tb-term-ps">{where}{state ? <em> {state}</em> : null} $</label>
+      <div className="tm-term-in">
+        <label htmlFor="tm-term-input" className="tm-term-ps">{where}{state ? <em> {state}</em> : null} $</label>
         <input
-          id="tb-term-input"
+          id="tm-term-input"
           ref={input}
           value={value}
           disabled={disabled}
@@ -121,10 +121,10 @@ const Terminal = forwardRef(function Terminal({ repo, version, lines, onRun, sou
           spellCheck="false"
           aria-label="Terminal input"
         />
-        <button className="tb-term-run" onClick={submit} disabled={disabled} aria-label="Run command">⏎</button>
+        <button className="tm-term-run" onClick={submit} disabled={disabled} aria-label="Run command">⏎</button>
       </div>
       {chips.length > 0 && (
-        <div className="tb-term-chips">
+        <div className="tm-term-chips">
           {chips.map((c) => (
             <button key={c} onClick={() => { setValue(c.replace(/<[^>]+>/g, '').replace(/\s+$/, '') + (/<[^>]+>/.test(c) ? ' ' : '')); input.current?.focus(); }} title="Put this in the terminal">{c}</button>
           ))}
