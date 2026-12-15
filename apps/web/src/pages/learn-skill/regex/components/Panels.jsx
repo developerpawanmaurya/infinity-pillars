@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Award, BookOpen, FlaskConical, Radar, Settings, Star, Flame, X, ArrowRight, RotateCcw, Lock, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Award, BookOpen, FlaskConical, Archive, Settings, Flame, X, ArrowRight, RotateCcw, Lock, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { ALL_LEVELS, OPS } from '../data/ops.js';
 import { BADGES, RANKS, rankFor, levelOpen } from '../state/progress.js';
 import { runRegex } from '../engine/client.js';
 import { sfx } from '../audio.js';
-import { Highlighted, Oriole, Scramble, Stars, Typed, visible } from './Bits.jsx';
-import { PatternInput, ReplaceInput, XRay } from './PatternInput.jsx';
-import { LessonExample } from './Console.jsx';
+import { Highlighted, Oriole, Riso, Seal, Slug, SlugLine, Typed, visible, RegMark } from './Bits.jsx';
+import { LessonExample } from './Desk.jsx';
 
-// ── Top bar ──
+// ── Masthead ──
 export function Hud({ progress, screen, totalStars, maxStars, onRadar, onCodebook, onLab, onBadges, onSettings }) {
   const r = rankFor(progress.xp);
   const badgeCount = Object.keys(progress.badges).length;
@@ -18,129 +17,151 @@ export function Hud({ progress, screen, totalStars, maxStars, onRadar, onCodeboo
   );
   return (
     <header className="cr-hud">
-      <div className="cr-hud-brand">
-        <span className="cr-logo">CIPHER<b>ROOM</b></span>
-        <span className="cr-hud-sub">Station Nine · Agent {progress.codename || 'unnamed'}</span>
-      </div>
+      <button type="button" className="cr-hud-brand" onClick={onRadar} aria-label="Cipher Room: back to the cabinet">
+        <span className="cr-logo-slug" aria-hidden="true">/R/</span>
+        <span className="cr-logo"><b>Cipher</b> Room</span>
+        <span className="cr-hud-sub">Agent {progress.codename || 'unnamed'}</span>
+      </button>
       <nav className="cr-tabs">
-        <Tab id="radar" icon={Radar} label="Operations" onClick={onRadar} />
-        <Tab id="codebook" icon={BookOpen} label="Codebook" onClick={onCodebook} />
-        <Tab id="lab" icon={FlaskConical} label="Lab" onClick={onLab} />
+        <Tab id="radar" icon={Archive} label="Cabinet" onClick={onRadar} />
+        <Tab id="codebook" icon={BookOpen} label="Specimens" onClick={onCodebook} />
+        <Tab id="lab" icon={FlaskConical} label="Proof press" onClick={onLab} />
       </nav>
       <div className="cr-hud-stats">
         <div className="cr-rank" title={r.next ? `${r.next.xp - progress.xp} XP to ${r.next.name}` : 'Top rank'}>
           <span className="cr-rank-name">{r.rank.name}</span>
           <span className="cr-xpbar"><span style={{ width: `${r.pct * 100}%` }} /></span>
-          <span className="cr-small cr-dim">{progress.xp} XP</span>
+          <span className="cr-rank-xp">{progress.xp.toLocaleString()} XP</span>
         </div>
-        <span className="cr-stat" title="Stars"><Star size={14} fill="currentColor" /> {totalStars}<span className="cr-dim">/{maxStars}</span></span>
-        {progress.streak.days > 0 && <span className="cr-stat" title="Daily streak"><Flame size={14} /> {progress.streak.days}</span>}
-        <button type="button" className="cr-icon-btn" onClick={onBadges} title="Achievements"><Award size={16} /><span className="cr-badge-count">{badgeCount}</span></button>
-        <button type="button" className="cr-icon-btn" onClick={onSettings} title="Settings"><Settings size={16} /></button>
+        <span className="cr-stat" title="Seals (stars)"><Seal on size={18} label="seals" /> {totalStars}<span className="cr-muted">/{maxStars}</span></span>
+        {progress.streak.days > 0 && <span className="cr-stat" title="Daily streak"><Flame size={15} /> {progress.streak.days}</span>}
+        <button type="button" className="cr-icon-btn" onClick={onBadges} title="Medal case" aria-label="Achievements"><Award size={17} /><span className="cr-badge-count">{badgeCount}</span></button>
+        <button type="button" className="cr-icon-btn" onClick={onSettings} title="Settings" aria-label="Settings"><Settings size={17} /></button>
       </div>
     </header>
   );
 }
 
-// ── First visit ──
+// ── First visit: the recruitment poster ──
+const POSTER_SLUGS = ['^', 'H', '[', 'A4', ']', 'LCY', '[', '0O', ']', 'N', '\\b'];
 export function Intro({ progress, onStart }) {
   const [name, setName] = useState(progress.codename || '');
   const [stage, setStage] = useState(0);
-  useEffect(() => { const id = setTimeout(() => setStage(1), 1600); return () => clearTimeout(id); }, []);
-  const msg = "This is Oriole, Station Nine. A network called HALCYON is broadcasting on every frequency we own, and somewhere in the noise is the name of the person running it. Machines can listen faster than any of us, but only if someone tells them what to listen for. That someone is you. Each intercept you crack teaches you a piece of the pattern language our filters speak. Start small. Finish at Station Zero.";
+  useEffect(() => { const id = setTimeout(() => setStage(1), 900); return () => clearTimeout(id); }, []);
+  const msg = "Oriole here. Station Nine hides in the back room of a print shop on Kastanienallee. A network called HALCYON is hiding orders in ordinary telegrams, and somewhere in the noise is the name of the person running it. Our machines sort a thousand telegrams an hour, but only if someone sets the right pattern in the press. That's you. Every card you crack teaches you a new piece of type. Start with plain letters. Finish at Station Zero.";
   return (
     <div className="cr-intro">
-      <motion.div className="cr-intro-card" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }}>
-        <div className="cr-incoming"><span className="cr-rec" /> INCOMING TRANSMISSION · 14.250 MHz</div>
-        <h1 className="cr-intro-title"><Scramble text="CIPHER ROOM" duration={1300} /></h1>
-        <p className="cr-intro-sub">A codebreaking game that teaches regular expressions, from your first literal to lookbehinds.</p>
-        {stage >= 1 && (
-          <div className="cr-brief">
-            <Oriole size={56} />
-            <div>
-              <div className="cr-kicker">Oriole · handler</div>
-              <p><Typed text={msg} speed={12} /></p>
-            </div>
+      <motion.div className="cr-poster" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+        <RegMark className="tl" /><RegMark className="tr" /><RegMark className="bl" /><RegMark className="br" />
+        <div className="cr-poster-top"><span>Station Nine</span><span>Printed in two colours</span><span>№ 0048</span></div>
+        <h1 className="cr-poster-title">
+          <motion.span initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.1, type: 'spring' }}><Riso off={0.9}>Cipher</Riso></motion.span>
+          <motion.span initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.25, type: 'spring' }}><Riso off={0.9}>Room</Riso></motion.span>
+        </h1>
+        <p className="cr-poster-sub">Learn regular expressions by setting them by hand, in metal type, against a spy ring.</p>
+        <div className="cr-poster-stick" aria-hidden="true">
+          {POSTER_SLUGS.map((t, i) => (
+            <motion.span key={i} initial={{ y: -60, opacity: 0, rotate: -20 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ delay: 0.5 + i * 0.07, type: 'spring', stiffness: 400, damping: 20 }}>
+              <Slug text={t} />
+            </motion.span>
+          ))}
+        </div>
+        <div className="cr-poster-grid">
+          <div className="cr-letter">
+            {stage >= 1 && (
+              <>
+                <div className="cr-letter-head"><Oriole size={40} /><span>From Oriole · handler</span></div>
+                <p><Typed text={msg} speed={11} /></p>
+              </>
+            )}
           </div>
-        )}
-        <form className="cr-intro-form" onSubmit={(e) => { e.preventDefault(); onStart(name.trim() || 'NIGHTJAR'); }}>
-          <label htmlFor="cr-codename" className="cr-kicker">Choose your codename</label>
-          <div className="cr-intro-row">
-            <input id="cr-codename" value={name} onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ''))} placeholder="NIGHTJAR" maxLength={20} autoFocus />
-            <button type="submit" className="cr-btn primary">Accept assignment <ArrowRight size={16} /></button>
-          </div>
-        </form>
-        <ul className="cr-intro-facts">
-          <li><b>48</b> intercepts</li>
-          <li><b>8</b> operations</li>
-          <li><b>3</b> mission types</li>
-          <li><b>{BADGES.length}</b> achievements</li>
-        </ul>
+          <form className="cr-sign" onSubmit={(e) => { e.preventDefault(); onStart(name.trim() || 'NIGHTJAR'); }}>
+            <label htmlFor="cr-codename">Sign with a codename</label>
+            <input id="cr-codename" value={name} onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ''))} placeholder="NIGHTJAR" maxLength={20} autoFocus autoComplete="off" />
+            <button type="submit" className="cr-btn primary">Take the job <ArrowRight size={16} /></button>
+            <ul className="cr-poster-facts">
+              <li><b>{ALL_LEVELS.length}</b> cards</li>
+              <li><b>{OPS.length}</b> drawers</li>
+              <li><b>3</b> kinds of job</li>
+              <li><b>{BADGES.length}</b> medals</li>
+            </ul>
+          </form>
+        </div>
       </motion.div>
     </div>
   );
 }
 
-// ── Cracked! ──
+// ── Cracked: the decoded telegram slides out of the press ──
 export function DecryptedScene({ reward, level, op, sound, hasNext, onNext, onRadar, onReplay }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const ids = [];
-    for (let i = 0; i < 3; i += 1) ids.push(setTimeout(() => { setShown(i + 1); if (sound && [reward.cracked, reward.noHints, reward.underPar][i]) sfx.star(i); }, 900 + i * 380));
+    for (let i = 0; i < 3; i += 1) ids.push(setTimeout(() => { setShown(i + 1); if (sound && [reward.cracked, reward.noHints, reward.underPar][i]) sfx.star(i); }, 1100 + i * 360));
     return () => ids.forEach(clearTimeout);
   }, [reward, sound]);
   const objectives = [
-    { label: 'Intercept cracked', ok: reward.cracked },
-    { label: reward.revealed ? 'Answer was filled in' : reward.hints ? `${reward.hints} hint${reward.hints > 1 ? 's' : ''} used` : 'No hints used', ok: reward.noHints },
-    { label: `Pattern ${reward.length} chars · par ${level.par}`, ok: reward.underPar },
+    { label: 'Card cracked', ok: reward.cracked },
+    { label: reward.revealed ? 'Type set by Oriole' : reward.hints ? `${reward.hints} note${reward.hints > 1 ? 's' : ''} opened` : 'No notes opened', ok: reward.noHints },
+    { label: `${reward.length} chars · par ${level.par}`, ok: reward.underPar },
   ];
   const rankUp = reward.rankAfter.index > reward.rankBefore.index;
   return (
     <motion.div className="cr-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className={`cr-decrypted${level.big ? ' big' : ''}`} initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }} style={{ '--op': op.color }}>
-        <div className="cr-stamp">{level.big ? `OPERATION ${op.city.toUpperCase()} CLOSED` : 'DECRYPTED'}</div>
-        <div className="cr-kicker">{level.title} · intercept {level.index + 1}/{op.levels.length}</div>
-        <pre className="cr-decoded"><Scramble text={level.decoded} duration={Math.min(2200, 500 + level.decoded.length * 18)} /></pre>
+      <motion.div className={`cr-telegram${level.big ? ' big' : ''}`} initial={{ y: 160, rotate: 2, opacity: 0 }} animate={{ y: 0, rotate: -0.6, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}>
+        <div className="cr-telegram-perf" aria-hidden="true" />
+        <div className="cr-telegram-head">
+          <span>Station Nine · decoded intercept</span>
+          <span>Drawer {op.n} · card {level.index + 1}</span>
+        </div>
+        <div className="cr-telegram-title">{level.title}</div>
+        <pre className="cr-telegram-body"><Typed text={level.decoded} speed={16} /></pre>
+        <motion.div className="cr-stamp" initial={{ scale: 2.6, opacity: 0, rotate: 8 }} animate={{ scale: 1, opacity: 1, rotate: -9 }} transition={{ delay: 0.55, type: 'spring', stiffness: 520, damping: 18 }}>
+          {level.big ? <>Drawer {op.city}<br />closed</> : 'Decoded'}
+        </motion.div>
         <ul className="cr-obj">
           {objectives.map((o, i) => (
             <li key={o.label} className={`${i < shown ? 'in' : ''} ${o.ok ? 'ok' : 'no'}`}>
-              <Star size={18} fill={o.ok && i < shown ? 'currentColor' : 'none'} /> <span>{o.label}</span>
+              <motion.span animate={i < shown && o.ok ? { scale: [1.8, 1], rotate: [-25, 0] } : {}} transition={{ type: 'spring', stiffness: 500, damping: 15 }} style={{ display: 'inline-flex' }}>
+                <Seal on={o.ok && i < shown} size={30} label="" />
+              </motion.span>
+              <span>{o.label}</span>
             </li>
           ))}
         </ul>
         <div className="cr-reward-row">
           <span className="cr-xp-gain">+{reward.gain} XP</span>
-          {reward.gain === 0 && <span className="cr-small cr-dim">(no more than your best run)</span>}
-          {reward.prevStars > 0 && reward.stars > reward.prevStars && <span className="cr-small cr-good">New best: {reward.stars} stars</span>}
+          {reward.gain === 0 && <span className="cr-muted cr-small">(no more than your best run)</span>}
+          {reward.prevStars > 0 && reward.stars > reward.prevStars && <span className="cr-small cr-good">New best: {reward.stars} seals</span>}
         </div>
         {(reward.earned.length > 0 || rankUp) && (
           <div className="cr-earned">
             {rankUp && <div className="cr-earned-item"><Sparkles size={16} /> Promoted to <b>{reward.rankAfter.rank.name}</b> · {reward.rankAfter.rank.perk}</div>}
-            {reward.earned.map((b) => <div key={b.id} className="cr-earned-item"><span>{b.icon}</span> <b>{b.name}</b> · {b.how} · +{b.xp} XP</div>)}
+            {reward.earned.map((b) => <div key={b.id} className="cr-earned-item"><span className="cr-earned-icon">{b.icon}</span> <b>{b.name}</b> · {b.how} · +{b.xp} XP</div>)}
           </div>
         )}
-        <div className="cr-decrypted-actions">
-          <button type="button" className="cr-btn ghost" onClick={onReplay}><RotateCcw size={15} /> Replay for stars</button>
-          <button type="button" className="cr-btn ghost" onClick={onRadar}>Back to the radar</button>
-          {hasNext && <button type="button" className="cr-btn primary" onClick={onNext} autoFocus>Next intercept <ArrowRight size={15} /></button>}
+        <div className="cr-telegram-actions">
+          <button type="button" className="cr-btn ghost" onClick={onReplay}><RotateCcw size={15} /> Reset for more seals</button>
+          <button type="button" className="cr-btn ghost" onClick={onRadar}>Back to the cabinet</button>
+          {hasNext && <button type="button" className="cr-btn primary" onClick={onNext} autoFocus>Next card <ArrowRight size={15} /></button>}
         </div>
       </motion.div>
     </motion.div>
   );
 }
 
-// ── Codebook: every lesson, unlocked as you reach it ──
+// ── Specimen book: every lesson, unlocked as you reach it ──
 export function Codebook({ progress, onOpenLevel, onTry }) {
   return (
     <div className="cr-codebook">
       <div className="cr-page-head">
         <div className="cr-kicker">Station Nine reference</div>
-        <h1 className="cr-page-title">The Codebook</h1>
-        <p className="cr-dim">Every pattern trick you have met so far, with a live example. Pages for operations you haven't reached stay classified.</p>
+        <h1 className="cr-page-title"><Riso off={0.6}>Type Specimens</Riso></h1>
+        <p className="cr-lede">Every piece of type you have met, with a live proof. Pages for drawers you haven't opened stay sealed.</p>
       </div>
       {OPS.map((o) => (
         <section key={o.id} className="cr-cb-op">
-          <h2 style={{ color: o.color }}>Op {o.n} · {o.city} <span className="cr-dim cr-small">{o.topic}</span></h2>
+          <h2><span className="cr-cb-n">{String(o.n).padStart(2, '0')}</span> {o.city} <span className="cr-muted">{o.topic}</span></h2>
           <div className="cr-cb-grid">
             {o.levels.map((l) => {
               const open = levelOpen(progress, l);
@@ -150,13 +171,13 @@ export function Codebook({ progress, onOpenLevel, onTry }) {
                   <p>{l.lesson.body}</p>
                   <LessonExample example={l.lesson.example} />
                   <div className="cr-cb-actions">
-                    <button type="button" className="cr-link" onClick={() => onTry(l.lesson.example)}>Try it in the Lab</button>
+                    <button type="button" className="cr-link" onClick={() => onTry(l.lesson.example)}>Proof it yourself</button>
                     <button type="button" className="cr-link" onClick={() => onOpenLevel(l.id)}>Open “{l.title}”</button>
                   </div>
                 </article>
               ) : (
                 <article key={l.id} className="cr-cb-card locked">
-                  <h3><Lock size={13} /> Classified</h3>
+                  <h3><Lock size={13} /> Sealed</h3>
                   <div className="cr-redact"><span /><span /><span style={{ width: '50%' }} /></div>
                 </article>
               );
@@ -168,7 +189,7 @@ export function Codebook({ progress, onOpenLevel, onTry }) {
   );
 }
 
-// ── Cipher Lab: free play ──
+// ── Proof press: free play, typed by keyboard ──
 const LAB_TEXT = 'HALCYON transmits on 14.250 at 03:00.\nAgents: VOSS (Berlin), KRAL (Prague), Žofie (Brno).\nContact: oriole@station9.org, backup k.kral@mail.cz\nPaid $400 on 1989-11-09. Ref #42, room 12.';
 
 export function Lab({ api, sound, seed }) {
@@ -197,34 +218,34 @@ export function Lab({ api, sound, seed }) {
     <div className="cr-lab">
       <div className="cr-page-head">
         <div className="cr-kicker">Free play</div>
-        <h1 className="cr-page-title">Cipher Lab</h1>
-        <p className="cr-dim">Try any pattern on any text. Nothing is scored here, but a few secrets are hidden in this room.</p>
+        <h1 className="cr-page-title"><Riso off={0.6}>Proof Press</Riso></h1>
+        <p className="cr-lede">Type any pattern and proof it against any text. Nothing is scored here, but a few secrets are hidden in this room.</p>
       </div>
       <div className="cr-lab-grid">
-        <div className="cr-panel">
-          <PatternInput value={pattern} onChange={setPattern} flags={flags} onFlags={setFlags} sound={sound} />
-          <label className="cr-check"><input type="checkbox" checked={useReplace} onChange={(e) => setUseReplace(e.target.checked)} /> Replace</label>
-          {useReplace && <ReplaceInput value={replace} onChange={setReplace} sound={sound} />}
-          <div className="cr-status">
-            {melt ? <span className="cr-err">MELTDOWN: that pattern took too long and the decoder was restarted.</span>
-              : r?.error ? <span className="cr-err">{r.error}</span>
-                : <span className="cr-dim">{spans.length} match{spans.length === 1 ? '' : 'es'}{flags.includes('g') ? '' : ' (first only: add g for all)'}</span>}
+        <div className="cr-paper">
+          <label className="cr-field">
+            <span className="cr-stick-label">Pattern</span>
+            <span className="cr-keys-row">/<input value={pattern} onChange={(e) => setPattern(e.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="Pattern" />/</span>
+          </label>
+          <div className="cr-slugpreview">{pattern ? <SlugLine pattern={pattern} /> : <span className="cr-muted">empty</span>}</div>
+          <div className="cr-flagkeys inline" role="group" aria-label="Flags">
+            {['g', 'i', 'm', 's', 'u'].map((f) => (
+              <button key={f} type="button" className={`cr-flagkey${flags.includes(f) ? ' on' : ''}`} aria-pressed={flags.includes(f)} onClick={() => setFlags((s) => (s.includes(f) ? s.replace(f, '') : s + f))}>{f}</button>
+            ))}
+            <label className="cr-check"><input type="checkbox" checked={useReplace} onChange={(e) => setUseReplace(e.target.checked)} /> Replace</label>
           </div>
-          <XRay pattern={pattern} />
-        </div>
-        <div className="cr-panel">
-          <div className="cr-col-head"><span>Test text</span><span className="cr-dim">edit freely</span></div>
-          <div className="cr-lab-text">
-            <pre className="cr-msg" aria-hidden="true"><Highlighted text={text} spans={spans} />{'\n'}</pre>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Test text" />
-          </div>
-          {useReplace && r?.output !== null && r?.output !== undefined && (
-            <>
-              <div className="cr-col-head"><span>Output</span></div>
-              <pre className="cr-msg">{r.output}</pre>
-            </>
+          {useReplace && (
+            <label className="cr-field">
+              <span className="cr-stick-label">Print as</span>
+              <span className="cr-keys-row">“<input value={replace} onChange={(e) => setReplace(e.target.value)} spellCheck={false} aria-label="Replacement" />”</span>
+            </label>
           )}
-          <div className="cr-col-head"><span>Matches</span></div>
+          <p className="cr-status">
+            {melt ? <span className="cr-err">Press jammed: that pattern took too long and was stopped.</span>
+              : r?.error ? <span className="cr-err">{r.error}</span>
+                : <span>{spans.length} match{spans.length === 1 ? '' : 'es'}{flags.includes('g') ? '' : ' (first only: press g for all)'}</span>}
+          </p>
+          <div className="cr-sheet-head"><span>Matches</span></div>
           <ol className="cr-match-list">
             {spans.slice(0, 50).map((s, i) => (
               <li key={i}>
@@ -234,16 +255,29 @@ export function Lab({ api, sound, seed }) {
             ))}
           </ol>
         </div>
+        <div className="cr-paper">
+          <div className="cr-sheet-head"><span>Test text</span><span>edit freely</span></div>
+          <div className="cr-lab-text">
+            <pre className="cr-msg" aria-hidden="true"><Highlighted text={text} spans={spans} />{'\n'}</pre>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Test text" />
+          </div>
+          {useReplace && r?.output !== null && r?.output !== undefined && (
+            <>
+              <div className="cr-sheet-head"><span>Proof</span></div>
+              <pre className="cr-msg">{r.output}</pre>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-// ── Achievements ──
+// ── Medal case ──
 export function BadgesModal({ progress, onClose }) {
   const kinds = ['Operation', 'Skill', 'Habit', 'Secret'];
   return (
-    <Modal title="Achievements" onClose={onClose}>
+    <Modal title="Medal case" onClose={onClose}>
       <div className="cr-rank-ladder">
         {RANKS.map((r) => (
           <span key={r.name} className={progress.xp >= r.xp ? 'on' : ''} title={`${r.xp} XP · ${r.perk}`}>{r.name}</span>
@@ -260,8 +294,8 @@ export function BadgesModal({ progress, onClose }) {
                 <div key={b.id} className={`cr-badge${got ? ' got' : ''}`}>
                   <span className="cr-badge-icon">{hidden ? '?' : b.icon}</span>
                   <div>
-                    <div className="cr-badge-name">{hidden ? 'Classified' : b.name}</div>
-                    <div className="cr-small cr-dim">{hidden ? 'A secret. Keep exploring.' : b.how} · {b.xp} XP</div>
+                    <div className="cr-badge-name">{hidden ? 'Sealed' : b.name}</div>
+                    <div className="cr-small cr-muted">{hidden ? 'A secret. Keep exploring.' : b.how} · {b.xp} XP</div>
                   </div>
                 </div>
               );
@@ -279,15 +313,15 @@ export function SettingsModal({ progress, api, onClose }) {
   return (
     <Modal title="Settings" onClose={onClose}>
       <label className="cr-setting">
-        <span>{progress.settings.sound ? <Volume2 size={16} /> : <VolumeX size={16} />} Sound effects</span>
+        <span>{progress.settings.sound ? <Volume2 size={16} /> : <VolumeX size={16} />} Sound (type clacks, the press)</span>
         <input type="checkbox" checked={progress.settings.sound} onChange={(e) => api.setSetting('sound', e.target.checked)} />
       </label>
       <label className="cr-setting">
-        <span>Animations (radar sweep, waveform, typing)</span>
+        <span>Animations (the press, typing, slides)</span>
         <input type="checkbox" checked={progress.settings.motion} onChange={(e) => api.setSetting('motion', e.target.checked)} />
       </label>
       <div className="cr-setting col">
-        <span>Progress is saved in this browser only. {solved} of {ALL_LEVELS.length} intercepts cracked.</span>
+        <span>Progress is saved in this browser only. {solved} of {ALL_LEVELS.length} cards cracked.</span>
         {confirm ? (
           <div className="cr-row">
             <button type="button" className="cr-btn danger sm" onClick={() => { api.resetAll(); onClose(); }}>Yes, burn my file</button>
@@ -307,7 +341,7 @@ function Modal({ title, children, onClose }) {
   }, [onClose]);
   return (
     <motion.div className="cr-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div className="cr-modal" role="dialog" aria-label={title} initial={{ y: 20 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div className="cr-modal" role="dialog" aria-label={title} initial={{ y: 24, rotate: 1 }} animate={{ y: 0, rotate: 0 }} onClick={(e) => e.stopPropagation()}>
         <div className="cr-modal-head"><h2>{title}</h2><button type="button" className="cr-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
         <div className="cr-modal-body">{children}</div>
       </motion.div>
@@ -326,16 +360,16 @@ export function Toasts({ events, onDismiss, sound }) {
     <div className="cr-toasts" aria-live="polite">
       <AnimatePresence>
         {events.slice(0, 3).map((e) => (
-          <motion.div key={e.id} className="cr-toast" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 60, opacity: 0 }} onClick={() => onDismiss(e.id)}>
+          <motion.div key={e.id} className="cr-toast" initial={{ y: -40, rotate: -4, opacity: 0 }} animate={{ y: 0, rotate: -1, opacity: 1 }} exit={{ x: 80, opacity: 0 }} onClick={() => onDismiss(e.id)}>
             {e.type === 'badge' ? (
               <>
                 <div className="cr-toast-icon">{e.badge.icon}</div>
-                <div><div className="cr-kicker">Achievement</div><div className="cr-toast-title">{e.badge.name}</div><div className="cr-small cr-dim">{e.badge.how} · +{e.badge.xp} XP</div></div>
+                <div><div className="cr-kicker">Medal</div><div className="cr-toast-title">{e.badge.name}</div><div className="cr-small cr-muted">{e.badge.how} · +{e.badge.xp} XP</div></div>
               </>
             ) : (
               <>
                 <div className="cr-toast-icon"><Oriole size={36} /></div>
-                <div><div className="cr-kicker">Promotion</div><div className="cr-toast-title">{e.rank.name}</div><div className="cr-small cr-dim">{e.rank.perk}</div></div>
+                <div><div className="cr-kicker">Promotion</div><div className="cr-toast-title">{e.rank.name}</div><div className="cr-small cr-muted">{e.rank.perk}</div></div>
               </>
             )}
           </motion.div>
@@ -344,3 +378,4 @@ export function Toasts({ events, onDismiss, sound }) {
     </div>
   );
 }
+

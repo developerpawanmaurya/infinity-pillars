@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Play, RotateCcw, Volume2, VolumeX, Sparkles, Trash2, Award, Settings, Castle, BookOpen, FlaskConical, Flame, ArrowRight, Lock } from 'lucide-react';
 import PyEditor from './PyEditor.jsx';
-import { Typed, Quill, Stars, CountUp, Flask } from './Bits.jsx';
+import { Typed, Quill, Stars, CountUp, Flask, WaxSeal, Fleuron } from './Bits.jsx';
 import { Output, usePythonStatus } from './Workbench.jsx';
 import { BADGES, RANKS, rankFor, trialOpen } from '../state/progress.js';
 import { FLOORS } from '../data/floors.js';
@@ -16,7 +16,7 @@ export function Hud({ progress, screen, onTower, onBadges, onGrimoire, onCauldro
   return (
     <header className="at-hud">
       <button className="at-logo" onClick={onTower} aria-label="Back to the tower">
-        <span className="at-logo-mark">⚗</span>
+        <span className="at-logo-mark"><WaxSeal size={40}><span>A</span></WaxSeal></span>
         <span className="at-logo-text">The Alchemist's <em>Tower</em></span>
       </button>
       <div className="at-hud-stats">
@@ -62,8 +62,9 @@ export function Intro({ progress, onStart }) {
   return (
     <div className="at-intro">
       <motion.div className="at-intro-inner" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }}>
-        <div className="at-kicker">A Python adventure in eleven floors</div>
+        <div className="at-kicker">Being a true account, in eleven floors, of how Python was learned</div>
         <h1 className="at-title">The Alchemist's<br /><span>Tower</span></h1>
+        <Fleuron className="at-intro-fleuron" />
         <div className="at-intro-lines" onClick={() => setStep(INTRO_LINES.length - 1)}>
           {INTRO_LINES.slice(0, step + 1).map((l, i) => (
             <p key={i}><Typed text={l} instant={i < step} /></p>
@@ -73,9 +74,12 @@ export function Intro({ progress, onStart }) {
           className="at-signin"
           onSubmit={(e) => { e.preventDefault(); onStart(name.trim() || 'Apprentice'); }}
         >
-          <Quill size={52} mood="happy" />
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, apprentice" maxLength={24} aria-label="Your name" />
-          <button className="at-btn at-btn--cast" type="submit">Climb the tower <ArrowRight size={16} /></button>
+          <Quill size={56} mood="happy" />
+          <label className="at-sign">
+            <span>Signed, the apprentice:</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="your name" maxLength={24} aria-label="Your name" />
+          </label>
+          <button className="at-btn at-btn--serve" type="submit">Open the notebook <ArrowRight size={16} /></button>
         </form>
         <div className="at-dim at-small at-boot-note">
           {status === 'ready' ? 'Python 3.14 is awake and waiting.' : status === 'error' ? 'Python could not load. Check your connection and reload.' : 'Waking Python in your browser (about 12 MB the first time, then it is cached)…'}
@@ -170,8 +174,8 @@ export function ScratchCauldron({ api, sound, seed }) {
         <h1 className="at-page-title">The scratch cauldron</h1>
         <p className="at-dim">Real Python 3.14 with the standard library, right in your browser. Try things, break things. Try <code>import this</code>.</p>
       </div>
-      <div className="at-editor-card">
-        <div className="at-editor-bar">
+      <div className="at-page">
+        <div className="at-page-bar">
           <span className="at-file-tab">scratch.py</span>
           <span className={`at-py-status is-${status}`}>{status === 'ready' ? 'Python 3.14' : status === 'error' ? 'Python failed to load' : 'Waking Python…'}</span>
           <span className="at-grow" />
@@ -181,11 +185,11 @@ export function ScratchCauldron({ api, sound, seed }) {
         <div className="at-actions">
           <span className="at-kbd-hint">Ctrl+Enter runs</span>
           <span className="at-grow" />
-          <button className="at-btn at-btn--cast" onClick={run} disabled={running}><Play size={15} /> Run</button>
+          <button className="at-btn at-btn--serve" onClick={run} disabled={running}><Play size={15} /> Run</button>
         </div>
       </div>
-      <div className="at-panel at-output">
-        <div className="at-panel-label">Scrying glass <span className="at-dim">output</span></div>
+      <div>
+        <div className="at-label-row"><span className="at-label">The ledger</span><span className="at-dim at-small">what it printed</span></div>
         <Output result={result} running={running} src={code} placeholder="Run something to see it here." />
       </div>
     </div>
@@ -217,19 +221,31 @@ export function BrewedScene({ reward, trial, floor, onNext, onTower, onReplay, h
       >
         <div className="at-brewed-art">
           <div className="at-brewed-rays" />
-          <Flask color={floor.color} fill={big ? 0.9 : 0.7} size={150} />
+          <Flask color={floor.color} fill={big ? 0.9 : 0.7} size={150} label={`No. ${floor.n}-${trial.index + 1}`} />
+          {reward.gilded && (
+            <motion.div className="at-gild-seal" initial={{ scale: 3, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 1.6, type: 'spring', stiffness: 300, damping: 14 }}>
+              <WaxSeal size={70} color="#B8862B"><span>Gilt</span></WaxSeal>
+            </motion.div>
+          )}
         </div>
         <div className="at-brewed-body">
-          <div className="at-kicker">{floor.name} · {big ? 'Grand Work' : `Trial ${floor.n}-${trial.index + 1}`}</div>
-          <h2 className="at-brewed-title">{lastFloor ? 'The tower is whole' : big ? 'The brazier is lit!' : 'Spell cast!'}</h2>
+          <div className="at-kicker">{floor.name} · {big ? 'Grand Work' : `Commission ${floor.n}-${trial.index + 1}`}</div>
+          <h2 className="at-brewed-title">{lastFloor ? 'The tower is whole' : big ? 'The brazier is lit!' : 'Every customer paid'}</h2>
           <p className="at-brewed-sub">{trial.title}</p>
           <div className="at-brewed-stars"><Stars n={reward.stars} size={32} animate /></div>
           <div className="at-brewed-xp">
             <span className="at-xp-plus">+<CountUp to={reward.gain} delay={800} /> XP</span>
             {reward.gain < reward.xp && <span className="at-dim"> (your best run already earned {reward.xp - reward.gain})</span>}
             {reward.hints > 0 && !reward.revealed && <span className="at-dim"> · {reward.hints} hint{reward.hints > 1 ? 's' : ''}</span>}
-            <span className="at-dim"> · {reward.casts} cast{reward.casts > 1 ? 's' : ''}</span>
+            <span className="at-dim"> · {reward.casts} serving{reward.casts > 1 ? 's' : ''}</span>
           </div>
+          {reward.reagents != null && !reward.revealed && (
+            <div className={`at-brewed-reagents${reward.gilded ? ' is-gold' : ''}`}>
+              {reward.gilded
+                ? `Gilded: ${reward.reagents} reagents against the Archmage's ${reward.par}.${reward.reagents < reward.par ? ' You out-brewed her.' : ''}`
+                : `${reward.reagents} reagents. The Archmage used ${reward.par}: trim your spell and serve again to gild this page.`}
+            </div>
+          )}
           <div className="at-brewed-rank">
             <div className="at-rank-line">
               <span>{rankedUp ? `You rose to ${rankAfter.rank.name}!` : rankAfter.rank.name}</span>
@@ -250,13 +266,13 @@ export function BrewedScene({ reward, trial, floor, onNext, onTower, onReplay, h
           {big && !lastFloor && <p className="at-brewed-story">The Hush pulls back from the next floor. Somewhere above, a door unlocks.</p>}
           {reward.stars < 3 && (
             <p className="at-dim at-small">
-              {reward.revealed ? 'Cast it on your own for full credit.' : reward.hints > 0 ? 'Cast it without hints for 3 stars.' : 'Pass within 2 casts for 3 stars.'}
+              {reward.revealed ? 'Brew it on your own for full credit.' : reward.hints > 0 ? 'Serve it without Quill\'s notes for 3 stars.' : 'Serve it right within 2 tries for 3 stars.'}
             </p>
           )}
           <div className="at-brewed-actions">
-            {hasNext && <button className="at-btn at-btn--cast" onClick={onNext} autoFocus>{big ? 'Climb to the next floor' : 'Next trial'} <ArrowRight size={16} /></button>}
+            {hasNext && <button className="at-btn at-btn--serve" onClick={onNext} autoFocus>{big ? 'Climb to the next floor' : 'Next trial'} <ArrowRight size={16} /></button>}
             <button className="at-btn" onClick={onTower}><Castle size={16} /> The tower</button>
-            {reward.stars < 3 && <button className="at-btn at-btn--ghost" onClick={onReplay}><RotateCcw size={16} /> Try for 3★</button>}
+            {(reward.stars < 3 || !reward.gilded) && <button className="at-btn at-btn--ghost" onClick={onReplay}><RotateCcw size={16} /> {reward.stars < 3 ? 'Try for 3★' : 'Try to gild it'}</button>}
           </div>
         </div>
       </motion.div>
@@ -279,7 +295,7 @@ export function BadgesModal({ progress, onClose }) {
               const hidden = k === 'Secret' && !got;
               return (
                 <div key={b.id} className={`at-badge${got ? ' is-earned' : ''}`}>
-                  <div className="at-badge-icon">{hidden ? '?' : b.icon}</div>
+                  <div className="at-badge-icon"><WaxSeal size={58} pressed={got} color={k === 'Brazier' ? '#A3261C' : k === 'Skill' ? '#2E4F8F' : k === 'Habit' ? '#6B8E3A' : '#7B3F6E'}><span className="at-badge-emoji">{hidden ? '?' : b.icon}</span></WaxSeal></div>
                   <div className="at-badge-name">{hidden ? '???' : b.name}</div>
                   <div className="at-badge-how">{hidden ? 'Experiment.' : b.how}</div>
                   <div className="at-badge-xp">+{b.xp} XP</div>
@@ -315,7 +331,7 @@ export function SettingsModal({ progress, api, onClose }) {
       </label>
       <label className="at-toggle">
         <input type="checkbox" checked={s.motion} onChange={(e) => api.setSetting('motion', e.target.checked)} />
-        <Sparkles size={16} /> Animations (starfield, typing, rune lighting)
+        <Sparkles size={16} /> Animations (drifting dust, handwriting, step-by-step replays)
       </label>
       <div className="at-divider" />
       <div className="at-small at-dim">Progress is saved in this browser only.</div>

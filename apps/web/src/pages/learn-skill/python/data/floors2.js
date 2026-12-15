@@ -3,7 +3,7 @@
 
 export const FLOORS_B = [
   {
-    id: 'f6', n: 6, name: 'The Spell Forge', subtitle: 'Functions', color: '#FF6B4A',
+    id: 'f6', n: 6, name: 'The Spell Forge', subtitle: 'Functions', color: '#C2412D',
     topic: 'def, return, defaults, *args, **kwargs, recursion, lambda',
     intro: 'Until now every spell ran once, top to bottom. In the Forge you hammer spells into functions: named, reusable, and able to hand back a result.',
     trials: [
@@ -130,7 +130,7 @@ export const FLOORS_B = [
   },
 
   {
-    id: 'f7', n: 7, name: 'The Golem Works', subtitle: 'Classes and objects', color: '#D4A373',
+    id: 'f7', n: 7, name: 'The Golem Works', subtitle: 'Classes and objects', color: '#8B5A2B',
     topic: 'class, __init__, methods, dunder methods, inheritance, properties',
     intro: 'Clay, brass and stubbornness. A class is a mould; every golem you make from it is an object with its own name, strength and mood.',
     trials: [
@@ -254,7 +254,7 @@ export const FLOORS_B = [
   },
 
   {
-    id: 'f8', n: 8, name: 'The Transmutation Lab', subtitle: 'Comprehensions and errors', color: '#4ADEDE',
+    id: 'f8', n: 8, name: 'The Transmutation Lab', subtitle: 'Comprehensions and errors', color: '#2F7F86',
     topic: 'list/dict/set comprehensions, zip, try/except, raise, with',
     intro: 'Here lead becomes gold in a single line, and when a mixture goes wrong, it goes wrong safely. Comprehensions transform, exceptions contain the explosions.',
     trials: [
@@ -380,7 +380,7 @@ export const FLOORS_B = [
   },
 
   {
-    id: 'f9', n: 9, name: 'The Conveyor Spire', subtitle: 'Iterators and generators', color: '#A3E635',
+    id: 'f9', n: 9, name: 'The Conveyor Spire', subtitle: 'Iterators and generators', color: '#7A8A2E',
     topic: 'yield, next(), generator expressions, the iterator protocol, pipelines',
     intro: "Belts and chutes, carrying one bottle at a time. Nothing here makes a whole list up front; it makes the next item only when someone asks. That's a generator.",
     trials: [
@@ -503,7 +503,7 @@ export const FLOORS_B = [
   },
 
   {
-    id: 'f10', n: 10, name: "The Enchanter's Sanctum", subtitle: 'Closures and decorators', color: '#F472B6',
+    id: 'f10', n: 10, name: "The Enchanter's Sanctum", subtitle: 'Closures and decorators', color: '#7B3F6E',
     topic: 'closures, nonlocal, decorators, functools.wraps, caching',
     intro: "Enchantments wrap a spell in another spell. The spell underneath doesn't change, but now it glows, or repeats, or remembers. In Python that's a decorator.",
     trials: [
@@ -624,7 +624,7 @@ export const FLOORS_B = [
   },
 
   {
-    id: 'f11', n: 11, name: 'The Observatory', subtitle: 'Async and await', color: '#93C5FD',
+    id: 'f11', n: 11, name: 'The Observatory', subtitle: 'Async and await', color: '#2F3E73',
     topic: 'async def, await, asyncio.gather, tasks, timeouts, queues',
     intro: "The top of the tower, open to the stars. The Archmage is out there somewhere. To call her back you'll need to watch many stars at once, and waiting for one must never stop you watching the others.",
     trials: [

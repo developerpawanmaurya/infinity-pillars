@@ -420,13 +420,26 @@ export class Shell {
     if (node.cmds.length === 1) s = this.execCommand(node.cmds[0], io);
     else {
       let input = io.stdin;
+      // Remember what flowed between the stages so the UI can draw the pipe.
+      const stages = [];
       node.cmds.forEach((cmd, i) => {
         const last = i === node.cmds.length - 1;
         let buf = '';
-        const sub = { stdin: input, out: last ? io.out : (x) => { buf += x; }, err: io.err, tty: last ? io.tty : false, piped: true };
+        const before = this.calls.length;
+        const sub = { stdin: input, out: last ? (x) => { buf += x; io.out(x); } : (x) => { buf += x; }, err: io.err, tty: last ? io.tty : false, piped: true };
         s = this.execCommand(cmd, sub);
+        const call = this.calls[before];
+        const redir = (cmd.redirs || []).find((r) => r.op === '>' || r.op === '>>');
+        stages.push({
+          name: call?.name || (cmd.words?.[0]?.raw ?? '?'),
+          text: call ? call.argv.join(' ') : (cmd.words || []).map((w) => w.raw).join(' '),
+          lines: buf ? buf.split('\n').length - (buf.endsWith('\n') ? 1 : 0) : 0,
+          code: s,
+          redirect: redir ? `${redir.op} ${redir.word?.raw || ''}` : null,
+        });
         input = new Reader(buf);
       });
+      if (this._result) (this._result.pipes ||= []).push(stages);
     }
     if (node.bang) s = s === 0 ? 1 : 0;
     this.status = s;

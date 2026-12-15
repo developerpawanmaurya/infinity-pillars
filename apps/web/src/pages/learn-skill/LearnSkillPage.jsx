@@ -1,14 +1,10 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Gamepad2, Trophy, Star } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import { STORAGE_KEY, rankFor } from './sql/state/progress.js';
-import { ALL_CASES } from './sql/data/cases.js';
-import { STORAGE_KEY as HG_KEY, rankFor as hgRankFor } from './system-design/state/progress.js';
-import { LEVELS as HG_LEVELS } from './system-design/data/levels.js';
+import SqlHubCard from './sql/HubCard.jsx';
+import HypergrowthHubCard from './system-design/HubCard.jsx';
 import PythonHubCard from './python/HubCard.jsx';
 import DockerHubCard from './docker/HubCard.jsx';
 import LinuxHubCard from './linux/HubCard.jsx';
@@ -17,203 +13,104 @@ import GitHubCard from './git/HubCard.jsx';
 import JavaScriptHubCard from './javascript/HubCard.jsx';
 import RegexHubCard from './regex/HubCard.jsx';
 
-// Skill games hub: one card per live game.
+// Skill games hub. Each game owns its card (./<game>/HubCard.jsx), drawn in that
+// game's own world; this page only sets the hero, the index and the mosaic.
+const WORLDS = [
+  { id: 'world-sql', name: 'Data Noir Agency', skill: 'MySQL', color: '#C1272D', mark: 'Detective noir' },
+  { id: 'world-system-design', name: 'Hypergrowth', skill: 'System design', color: '#8BC400', mark: 'Live ops' },
+  { id: 'world-python', name: "The Alchemist's Tower", skill: 'Python', color: '#7C3AED', mark: 'Arcane' },
+  { id: 'world-linux', name: 'Ghost Ship Halcyon', skill: 'Linux', color: '#0FA595', mark: 'Derelict sci-fi' },
+  { id: 'world-dsa', name: 'Depths of Log N', skill: 'DSA', color: '#E8682A', mark: 'Dungeon crawl' },
+  { id: 'world-javascript', name: 'Byte Street', skill: 'JavaScript', color: '#E0269F', mark: 'Neon city' },
+  { id: 'world-regex', name: 'Cipher Room', skill: 'Regex', color: '#14A85A', mark: 'Cold War spy' },
+  { id: 'world-git', name: 'Timeline Breach', skill: 'Git', color: '#1E9BD7', mark: 'Time travel' },
+  { id: 'world-docker', name: 'Harbor Command', skill: 'Docker + K8s', color: '#E08A12', mark: 'Port at dusk' },
+];
 
-function useSqlProgress() {
-  return useMemo(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!p) return null;
-      const solved = Object.values(p.cases || {}).filter((c) => c.solved).length;
-      const stars = Object.values(p.cases || {}).reduce((s, c) => s + (c.stars || 0), 0);
-      return { solved, stars, rank: rankFor(p.xp || 0).rank.name, xp: p.xp || 0 };
-    } catch {
-      return null;
-    }
-  }, []);
-}
+const FONTS = 'https://fonts.googleapis.com/css2?family=Special+Elite&family=Playfair+Display:ital,wght@1,900&family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,500&family=VT323&family=Pirata+One&family=Tilt+Neon&family=Share+Tech+Mono&family=Chakra+Petch:wght@600;700&family=Saira+Stencil+One&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap';
 
-function useHypergrowthProgress() {
-  return useMemo(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem(HG_KEY) || 'null');
-      if (!p) return null;
-      const levels = Object.values(p.levels || {});
-      return { done: levels.filter((l) => l.done).length, stars: levels.reduce((s, l) => s + (l.stars || 0), 0), rank: hgRankFor(p.xp || 0).rank.name };
-    } catch {
-      return null;
-    }
-  }, []);
-}
-
-// A miniature of the game board: users, load balancer, servers, cache, database.
-function MiniBoard() {
-  const nodes = [
-    { x: 6, y: 42, c: '#AFEA00', t: 'Users' },
-    { x: 28, y: 42, c: '#C792EA', t: 'LB' },
-    { x: 50, y: 20, c: '#3BE8FF', t: 'App ×8' },
-    { x: 50, y: 64, c: '#FFC857', t: 'Queue' },
-    { x: 74, y: 20, c: '#F25F9A', t: 'Cache' },
-    { x: 74, y: 64, c: '#9BE564', t: 'DB' },
-  ];
-  const edges = [[0, 1], [1, 2], [2, 4], [4, 5], [2, 3], [3, 5]];
-  return (
-    <div className="absolute inset-0 p-6 md:p-8">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-6 md:inset-8 w-[calc(100%-3rem)] md:w-[calc(100%-4rem)] h-[calc(100%-3rem)] md:h-[calc(100%-4rem)]">
-        {edges.map(([a, b]) => (
-          <line key={`${a}${b}`} x1={nodes[a].x + 9} y1={nodes[a].y + 5} x2={nodes[b].x + 1} y2={nodes[b].y + 5} stroke="#33425f" strokeWidth="0.5" strokeDasharray="1.5 1.2" vectorEffect="non-scaling-stroke" style={{ animation: 'hgmini 1.2s linear infinite' }} />
-        ))}
-      </svg>
-      {nodes.map((n) => (
-        <div key={n.t} className="absolute rounded-lg px-2.5 py-1.5 text-[11px] md:text-xs font-bold font-mono whitespace-nowrap" style={{ left: `${n.x}%`, top: `${n.y}%`, border: `1px solid ${n.c}88`, background: `${n.c}1f`, color: n.c, boxShadow: `0 0 18px -6px ${n.c}` }}>{n.t}</div>
-      ))}
-      <div className="absolute right-6 md:right-8 bottom-5 font-mono text-[11px] text-[#8693ab]">p95 <span className="text-[#AFEA00]">104 ms</span> · errors <span className="text-[#AFEA00]">0.0%</span></div>
-      <style>{'@keyframes hgmini { to { stroke-dashoffset: -2.7; } }'}</style>
-    </div>
-  );
-}
-
-const LearnSkillPage = () => {
-  const sql = useSqlProgress();
-  const hg = useHypergrowthProgress();
-  const total = ALL_CASES.length;
-  return (
-    <>
-      <Helmet>
-        <title>Learn by Playing: Skill Games - Infinity Pillars</title>
-        <meta name="description" content="Free browser games that teach real technical skills. Data Noir Agency teaches MySQL through detective cases; Hypergrowth teaches system design by scaling a viral startup with live traffic." />
-        <link rel="canonical" href="https://infinitypillars.com/learn-skill" />
-      </Helmet>
-      <div className="min-h-screen bg-background text-foreground">
-        <Header />
-        <main>
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-14 md:pb-20">
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-              <span className="inline-flex items-center gap-2 border border-[#AFEA00]/40 bg-[#AFEA00]/5 px-4 py-2 mb-8 text-xs font-bold uppercase tracking-widest text-[#AFEA00]">
-                <Gamepad2 className="w-3.5 h-3.5" /> Skill games
+const LearnSkillPage = () => (
+  <>
+    <Helmet>
+      <title>Learn by Playing: Skill Games - Infinity Pillars</title>
+      <meta name="description" content="Nine free browser games that teach real technical skills: MySQL, system design, Python, Linux, data structures, JavaScript, regex, Git, Docker and Kubernetes. Every move is real code." />
+      <link rel="canonical" href="https://infinitypillars.com/learn-skill" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+      <link href={FONTS} rel="stylesheet" />
+    </Helmet>
+    <div className="ls-hub min-h-screen bg-background text-foreground">
+      <style>{`
+        .ls-hub { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) {
+          .ls-hub *, .ls-hub *::before, .ls-hub *::after { animation: none !important; transition: none !important; }
+        }
+      `}</style>
+      <Header />
+      <main>
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-36 md:pt-44 pb-12 md:pb-16 grid lg:grid-cols-[1.15fr_1fr] gap-12 lg:gap-16 items-end">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+            <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">
+              <span className="flex gap-1" aria-hidden="true">
+                {WORLDS.map((w) => <span key={w.id} className="w-1.5 h-4" style={{ background: w.color }} />)}
               </span>
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[0.92] max-w-4xl">
-                Learn a skill by playing it.
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mt-8 leading-relaxed">
-                Story-driven games where every move is real code, running in your browser. No sign-up, no install. Your progress saves on this device.
-              </p>
-            </motion.div>
-          </section>
+              The skill arcade
+            </div>
+            <h1 className="text-[3.4rem] leading-[0.9] sm:text-7xl lg:text-[6.6rem] font-bold tracking-tighter">
+              Nine worlds.
+              <span className="block text-muted-foreground/70">Your code is</span>
+              <span className="block">the controller.</span>
+            </h1>
+            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mt-8 leading-relaxed">
+              Solve a murder with SQL, keep a startup alive through a traffic spike, relight a wizard's tower with Python. Every move is real code running in your browser. No sign-up, and your progress saves on this device.
+            </p>
+          </motion.div>
 
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-            <motion.article
-              initial={{ opacity: 0, y: 32 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="relative overflow-hidden border border-border bg-[#0E0E10] text-[#EDE6D6] grid lg:grid-cols-[1.1fr_1fr]"
-            >
-              <div className="p-8 md:p-12 flex flex-col">
-                <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-                  <span className="text-[#C1272D]">MySQL</span>
-                  <span className="text-[#a39d90]">Beginner to advanced · 50 cases</span>
-                </div>
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Data Noir Agency</h2>
-                <p className="mt-6 text-lg leading-relaxed text-[#d9d2c2] max-w-xl">
-                  Port Ashgrove, 1947. A detective is dead and the city's records are the only witness that will not lie. Crack cases across eight districts by querying police files, bank ledgers and phone logs, and unmask the crime ring called The Ledger.
-                </p>
-                <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#d9d2c2]">
-                  <li>· SELECT, WHERE, ORDER BY, LIMIT</li>
-                  <li>· Functions, CASE and dates</li>
-                  <li>· GROUP BY, HAVING, GROUP_CONCAT</li>
-                  <li>· Every kind of JOIN, UNION</li>
-                  <li>· INSERT, UPDATE, DELETE, transactions</li>
-                  <li>· Subqueries, CTEs, recursion</li>
-                  <li>· Window functions, indexes, views</li>
-                  <li>· JSON, EXPLAIN and more</li>
-                </ul>
-                <div className="mt-10 flex flex-wrap items-center gap-4">
-                  <Link to="/learn-skill/sql" className="inline-flex items-center gap-2 bg-[#C1272D] hover:bg-[#d6333a] text-white px-6 py-3.5 font-bold transition-colors">
-                    {sql?.solved ? 'Continue the investigation' : 'Open the case files'} <ArrowUpRight className="w-4 h-4" />
-                  </Link>
-                  {sql && (
-                    <span className="inline-flex items-center gap-4 text-sm text-[#a39d90]">
-                      <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#F2C14E]" /> {sql.rank}</span>
-                      <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#F2C14E]" /> {sql.stars}</span>
-                      <span>{sql.solved}/{total} cases</span>
+          <motion.nav
+            aria-label="Games"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="border-t-2 border-foreground"
+          >
+            <div className="flex justify-between py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+              <span>Contents</span><span>Skill</span>
+            </div>
+            <ol>
+              {WORLDS.map((w, i) => (
+                <li key={w.id}>
+                  <a href={`#${w.id}`} className="group grid grid-cols-[2.2rem_1fr_auto] items-baseline gap-2 border-t border-border py-2.5 transition-colors hover:bg-foreground/[0.03]">
+                    <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="font-bold text-base md:text-lg tracking-tight transition-transform duration-300 group-hover:translate-x-1.5">
+                      {w.name}
+                      <span className="hidden sm:inline font-normal text-xs text-muted-foreground ml-2 tracking-normal">{w.mark}</span>
                     </span>
-                  )}
-                </div>
-              </div>
-              <div className="relative min-h-[320px] border-t lg:border-t-0 lg:border-l border-[#2c2a2e] bg-[radial-gradient(ellipse_at_30%_20%,rgba(77,163,255,0.12),transparent_55%),radial-gradient(ellipse_at_80%_90%,rgba(193,39,45,0.18),transparent_50%)]">
-                <div className="absolute inset-0 p-8 md:p-10 flex flex-col justify-center gap-4 font-mono text-[13px]">
-                  <div className="bg-[#EDE6D6] text-[#2a2520] p-4 rotate-[-2deg] shadow-2xl max-w-sm">
-                    <div className="text-[10px] tracking-[0.18em] uppercase text-[#7b705e]">Case 1-6 · The Missing Badge</div>
-                    <div className="mt-2" style={{ fontFamily: "'Special Elite', 'Courier New', monospace" }}>Somebody took Tom Hale's badge from the evidence locker. Bring me a name.</div>
-                  </div>
-                  <div className="bg-[#121115] border border-[#33302c] p-4 rotate-[1deg] shadow-2xl max-w-md self-end">
-                    <span className="text-[#F2C14E]">SELECT</span> signed_by <span className="text-[#F2C14E]">FROM</span> evidence_log<br />
-                    <span className="text-[#F2C14E]">ORDER BY</span> logged_at <span className="text-[#F2C14E]">DESC LIMIT</span> <span className="text-[#FF9E64]">1</span>;
-                  </div>
-                  <div className="self-center border-4 border-[#C1272D] text-[#C1272D] px-4 py-1 rotate-[-10deg] text-3xl tracking-[0.2em] font-bold">SOLVED</div>
-                </div>
-              </div>
-            </motion.article>
-          </section>
-
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-            <motion.article
-              initial={{ opacity: 0, y: 32 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="relative overflow-hidden border border-border bg-[#060912] text-[#e6edf7] grid lg:grid-cols-[1.1fr_1fr]"
-            >
-              <div className="p-8 md:p-12 flex flex-col">
-                <div className="flex items-center gap-3 mb-8 text-xs font-bold uppercase tracking-widest">
-                  <span className="text-[#AFEA00]">System design</span>
-                  <span className="text-[#8693ab]">Beginner to advanced · {HG_LEVELS.length} levels</span>
-                </div>
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">Hypergrowth</h2>
-                <p className="mt-6 text-lg leading-relaxed text-[#c6d0e1] max-w-xl">
-                  You are the CTO of Glimmer, a photo app that keeps going viral. Drag in servers, caches, queues and databases, press Launch, and watch live traffic hit your design. Survive outages, bot swarms and celebrity posts on the way from 100 users to 100 million.
-                </p>
-                <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#c6d0e1]">
-                  <li>· Client-server, scaling up and out</li>
-                  <li>· Load balancers and redundancy</li>
-                  <li>· CDNs, caching and percentiles</li>
-                  <li>· Read replicas and replication lag</li>
-                  <li>· Queues, rate limits, autoscaling</li>
-                  <li>· Sharding and shard keys</li>
-                  <li>· Failover and the CAP theorem</li>
-                  <li>· Multi-region and interview bosses</li>
-                </ul>
-                <div className="mt-10 flex flex-wrap items-center gap-4">
-                  <Link to="/learn-skill/system-design" className="inline-flex items-center gap-2 bg-[#AFEA00] hover:bg-[#c4ff1a] text-[#0b1200] px-6 py-3.5 font-bold transition-colors">
-                    {hg?.done ? 'Back to the war room' : 'Take the CTO job'} <ArrowUpRight className="w-4 h-4" />
-                  </Link>
-                  {hg && (
-                    <span className="inline-flex items-center gap-4 text-sm text-[#8693ab]">
-                      <span className="inline-flex items-center gap-1.5"><Trophy className="w-4 h-4 text-[#FFC857]" /> {hg.rank}</span>
-                      <span className="inline-flex items-center gap-1.5"><Star className="w-4 h-4 text-[#FFC857]" /> {hg.stars}</span>
-                      <span>{hg.done}/{HG_LEVELS.length} levels</span>
+                    <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                      {w.skill}
+                      <span className="w-2.5 h-2.5 rounded-full transition-transform duration-300 group-hover:scale-150" style={{ background: w.color }} />
                     </span>
-                  )}
-                </div>
-              </div>
-              <div className="relative min-h-[300px] border-t lg:border-t-0 lg:border-l border-[#1f2a42] bg-[radial-gradient(ellipse_at_30%_20%,rgba(59,232,255,0.12),transparent_55%),radial-gradient(ellipse_at_80%_90%,rgba(175,234,0,0.12),transparent_50%)]">
-                <MiniBoard />
-              </div>
-            </motion.article>
-          </section>
-          <PythonHubCard />
-          <LinuxHubCard />
-          <DsaHubCard />
-          <JavaScriptHubCard />
-          <RegexHubCard />
-          <GitHubCard />
-          <DockerHubCard />
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </motion.nav>
+        </section>
 
-          <div className="pb-24" />
-        </main>
-        <Footer />
-      </div>
-    </>
-  );
-};
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
+          <SqlHubCard className="lg:col-span-7 scroll-mt-28" />
+          <HypergrowthHubCard className="lg:col-span-5 scroll-mt-28" />
+          <PythonHubCard className="lg:col-span-4 scroll-mt-28" />
+          <LinuxHubCard className="lg:col-span-8 scroll-mt-28" />
+          <DsaHubCard className="lg:col-span-6 scroll-mt-28" />
+          <JavaScriptHubCard className="lg:col-span-6 scroll-mt-28" />
+          <RegexHubCard className="lg:col-span-5 scroll-mt-28" />
+          <GitHubCard className="lg:col-span-7 scroll-mt-28" />
+          <DockerHubCard className="lg:col-span-12 scroll-mt-28" />
+        </section>
+      </main>
+      <Footer />
+    </div>
+  </>
+);
 
 export default LearnSkillPage;

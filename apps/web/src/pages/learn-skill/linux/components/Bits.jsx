@@ -1,57 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-// ── Drifting starfield with parallax layers and the odd streak ──
-export function Starfield({ on = true, speed = 1 }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    let w = 0; let h = 0; let raf = 0;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const resize = () => {
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-    const layers = [0.08, 0.2, 0.5].map((v, li) => Array.from({ length: [160, 80, 30][li] }, () => ({ x: Math.random(), y: Math.random(), r: (li + 1) * 0.45 + Math.random() * 0.5, v, tw: Math.random() * 6 })));
-    const tints = ['rgba(180,220,255,', 'rgba(255,255,255,', 'rgba(255,214,170,'];
-    let streak = null;
-    let t = 0;
-    const draw = () => {
-      t += 0.016;
-      ctx.clearRect(0, 0, w, h);
-      layers.forEach((stars, li) => {
-        for (const s of stars) {
-          s.x -= (s.v * speed) / 600;
-          if (s.x < -0.01) { s.x = 1.01; s.y = Math.random(); }
-          const a = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.tw));
-          ctx.fillStyle = `${tints[(li + Math.floor(s.tw)) % 3]}${a})`;
-          ctx.beginPath();
-          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-      if (!streak && Math.random() < 0.004) streak = { x: Math.random() * w, y: Math.random() * h * 0.6, life: 1 };
-      if (streak) {
-        const g = ctx.createLinearGradient(streak.x, streak.y, streak.x - 120, streak.y - 40);
-        g.addColorStop(0, `rgba(160,240,255,${streak.life})`);
-        g.addColorStop(1, 'rgba(160,240,255,0)');
-        ctx.strokeStyle = g; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(streak.x, streak.y); ctx.lineTo(streak.x - 120, streak.y - 40); ctx.stroke();
-        streak.x += 9; streak.y += 3; streak.life -= 0.03;
-        if (streak.life <= 0) streak = null;
-      }
-      if (on) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [on, speed]);
-  return <canvas ref={ref} className="gh-stars" aria-hidden="true" />;
-}
-
 // ── Typewriter (click to finish) ──
 export function Typed({ text, speed = 14, className, instant, onDone }) {
   const [n, setN] = useState(instant ? text.length : 0);
@@ -75,22 +23,46 @@ export function Typed({ text, speed = 14, className, instant, onDone }) {
   );
 }
 
-// ── VESTA: a breathing ring of light ──
+// ── VESTA: an intercom grille whose level meter moves when she talks ──
 export function Vesta({ size = 56, mood = 'calm' }) {
   return (
-    <div className={`gh-vesta gh-vesta--${mood}`} style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 64 64" width={size} height={size}>
-        <defs>
-          <radialGradient id="vg" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#E0FFFC" />
-            <stop offset="35%" stopColor="#5EEAD4" />
-            <stop offset="100%" stopColor="#0E7490" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle className="gh-vesta-halo" cx="32" cy="32" r="30" fill="url(#vg)" opacity="0.35" />
-        <circle cx="32" cy="32" r="22" fill="none" stroke="#5EEAD4" strokeWidth="1.5" strokeDasharray="4 3" className="gh-vesta-ring" />
-        <circle cx="32" cy="32" r="15" fill="none" stroke="#A7F3D0" strokeWidth="1" opacity="0.6" className="gh-vesta-ring2" />
-        <circle cx="32" cy="32" r="7" fill="url(#vg)" className="gh-vesta-core" />
+    <div className={`gh-vesta gh-vesta--${mood}`} style={{ width: size, height: Math.round(size * 0.78) }} aria-hidden="true">
+      <div className="gh-vesta-bars"><i /><i /><i /><i /><i /></div>
+    </div>
+  );
+}
+
+export const Dymo = ({ children, red, tilt, className = '' }) => (
+  <span className={`gh-dymo${red ? ' gh-dymo--red' : ''}${tilt ? ' gh-dymo--tilt' : ''} ${className}`}>{children}</span>
+);
+
+export const Lamp = ({ state = 'off', title }) => <span className={`gh-lamp${state === 'off' ? '' : ` is-${state}`}`} title={title} aria-hidden={!title} />;
+
+// A screen of amber glass. Content sits above the scanlines.
+export const Crt = ({ children, className = '', style }) => (
+  <div className={`gh-crt ${className}`} style={style}>{children}</div>
+);
+
+// Analog needle gauge, value 0..1.
+export function Gauge({ value = 0, danger = false }) {
+  const angle = -70 + Math.max(0, Math.min(1, value)) * 140;
+  return (
+    <div className="gh-gauge" aria-hidden="true">
+      <svg viewBox="0 0 116 70">
+        <rect x="1" y="1" width="114" height="68" rx="6" fill="#f2eddc" stroke="#6f6855" />
+        <path d="M14 62 A44 44 0 0 1 102 62" fill="none" stroke="#2b2820" strokeWidth="1.2" />
+        <path d="M14 62 A44 44 0 0 1 30 28" fill="none" stroke="#e3492d" strokeWidth="5" opacity="0.85" />
+        <path d="M86 28 A44 44 0 0 1 102 62" fill="none" stroke="#5c8f2f" strokeWidth="5" opacity="0.85" />
+        {Array.from({ length: 11 }, (_, i) => {
+          const a = ((-70 + i * 14) * Math.PI) / 180;
+          const r1 = i % 5 === 0 ? 36 : 39;
+          return <line key={i} x1={58 + Math.sin(a) * r1} y1={62 - Math.cos(a) * r1} x2={58 + Math.sin(a) * 44} y2={62 - Math.cos(a) * 44} stroke="#2b2820" strokeWidth={i % 5 === 0 ? 1.6 : 1} />;
+        })}
+        <text x="58" y="44" textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="9" letterSpacing="1.5" fill="#6c6553">{danger ? 'FAULT' : 'OUTPUT'}</text>
+        <g className="gh-gauge-needle" style={{ transform: `rotate(${angle}deg)` }}>
+          <line x1="58" y1="62" x2="58" y2="22" stroke="#b8321d" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        <circle cx="58" cy="62" r="5" fill="#2b2820" />
       </svg>
     </div>
   );

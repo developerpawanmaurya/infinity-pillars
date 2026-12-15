@@ -14,7 +14,7 @@ export const CHAPTERS_B = [
     id: 'rewrite',
     name: 'Rewriting History',
     era: '1889 · The Exposition Universelle',
-    color: '#A98BFF',
+    color: '#7A3F9E',
     blurb: 'Relative refs, detached HEAD, rebase, cherry-pick and interactive rebase.',
     levels: [
       {
@@ -221,7 +221,7 @@ export const CHAPTERS_B = [
     id: 'remote',
     name: 'Parallel Worlds',
     era: '2001 · Bureau Central comes online',
-    color: '#FF7A6B',
+    color: '#EE6A1B',
     blurb: 'Working with others: fetch, pull, push, rejected pushes, tracking and force-with-lease.',
     levels: [
       {
@@ -408,7 +408,7 @@ export const CHAPTERS_B = [
     id: 'revisionist',
     name: 'The Revisionist',
     era: '2087 · Bureau headquarters',
-    color: '#FF9F43',
+    color: '#C21A6B',
     blurb: 'Stash, tags, bisect, rebase --onto, and the final repair of the Prime Timeline.',
     levels: [
       {

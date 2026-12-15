@@ -1,42 +1,61 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
-import { keymap } from '@codemirror/view';
-import { EditorState, Prec } from '@codemirror/state';
+import { keymap, Decoration } from '@codemirror/view';
+import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { sfx } from '../audio.js';
 
-const arcaneTheme = EditorView.theme({
-  '&': { color: '#EDE7FF', backgroundColor: 'transparent', fontSize: '15px', height: '100%' },
-  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.7' },
-  '.cm-content': { caretColor: '#F5C76B', padding: '14px 0' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#F5C76B', borderLeftWidth: '2px' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(245, 199, 107, 0.25) !important' },
-  '.cm-gutters': { backgroundColor: 'transparent', color: '#5d5680', border: 'none' },
-  '.cm-activeLine': { backgroundColor: 'rgba(167, 139, 250, 0.07)' },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#F5C76B' },
-  '.cm-tooltip': { backgroundColor: '#1a1530', border: '1px solid #3b3355', color: '#EDE7FF' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#7C3AED', color: '#fff' },
-  '.cm-matchingBracket': { backgroundColor: 'rgba(94, 234, 212, 0.2)', outline: 'none' },
+// Iron-gall ink on vellum: keywords in vermilion, strings in verdigris,
+// numbers in lapis, definitions in gold, comments in faded sepia.
+const inkTheme = EditorView.theme({
+  '&': { color: '#2B1D12', backgroundColor: 'transparent', fontSize: '15px', height: '100%' },
+  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.75' },
+  '.cm-content': { caretColor: '#C2412D', padding: '12px 0' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#C2412D', borderLeftWidth: '2px' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(201, 150, 46, 0.28) !important' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: '#A8916D', border: 'none', fontFamily: '"IM Fell English", Georgia, serif', fontStyle: 'italic' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 12px' },
+  '.cm-activeLine': { backgroundColor: 'rgba(201, 150, 46, 0.08)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#C2412D' },
+  '.cm-foldGutter .cm-gutterElement': { color: '#C9B48E' },
+  '.cm-tooltip': { backgroundColor: '#F4EAD3', border: '1px solid #2B1D12', color: '#2B1D12', borderRadius: '3px', boxShadow: '3px 4px 0 rgba(43,29,18,0.15)' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#2B1D12', color: '#F4EAD3' },
+  '.cm-matchingBracket': { backgroundColor: 'rgba(63, 138, 122, 0.2)', outline: 'none' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-line.at-error-line': { backgroundColor: 'rgba(248, 113, 113, 0.13)', boxShadow: 'inset 3px 0 0 #F87171' },
-}, { dark: true });
+  '.cm-line.at-error-line': { backgroundColor: 'rgba(194, 65, 45, 0.12)', boxShadow: 'inset 3px 0 0 #C2412D' },
+  '.cm-line.at-step-line': { backgroundColor: 'rgba(201, 150, 46, 0.22)', boxShadow: 'inset 3px 0 0 #B8862B' },
+}, { dark: false });
 
-const arcaneHighlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword], color: '#C4B5FD', fontWeight: '600' },
-  { tag: [t.operatorKeyword, t.operator], color: '#F0ABFC' },
-  { tag: [t.string, t.special(t.string)], color: '#86EFAC' },
-  { tag: [t.number, t.bool, t.null], color: '#FDBA74' },
-  { tag: [t.lineComment, t.blockComment], color: '#6E6896', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#7DD3FC' },
-  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: '#F5C76B' },
-  { tag: [t.className, t.typeName], color: '#F9A8D4' },
-  { tag: [t.self], color: '#F0ABFC', fontStyle: 'italic' },
-  { tag: [t.name, t.variableName, t.propertyName], color: '#EDE7FF' },
-  { tag: t.punctuation, color: '#9d96c4' },
+const inkHighlight = HighlightStyle.define([
+  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword], color: '#B3361F', fontWeight: '600' },
+  { tag: [t.operatorKeyword, t.operator], color: '#7B3F6E' },
+  { tag: [t.string, t.special(t.string)], color: '#2E7566' },
+  { tag: [t.number, t.bool, t.null], color: '#2E4F8F', fontWeight: '600' },
+  { tag: [t.lineComment, t.blockComment], color: '#9C8663', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#6E4A1E' },
+  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: '#9A6A12', fontWeight: '600' },
+  { tag: [t.className, t.typeName], color: '#7B3F6E', fontWeight: '600' },
+  { tag: [t.self], color: '#7B3F6E', fontStyle: 'italic' },
+  { tag: [t.name, t.variableName, t.propertyName], color: '#2B1D12' },
+  { tag: t.punctuation, color: '#6B5640' },
 ]);
+
+// Line highlights (the error line, and the line the hourglass is on) kept as
+// CodeMirror decorations so they survive re-rendering.
+const setMarks = StateEffect.define();
+const marksField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    let d = deco.map(tr.changes);
+    for (const e of tr.effects) if (e.is(setMarks)) d = e.value;
+    if (tr.docChanged) d = Decoration.none;
+    return d;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 const PyEditor = forwardRef(function PyEditor({ value, onChange, onRun, onCast, sound, label = 'Python editor' }, ref) {
   const host = useRef(null);
@@ -44,19 +63,24 @@ const PyEditor = forwardRef(function PyEditor({ value, onChange, onRun, onCast, 
   const handlers = useRef({ onChange, onRun, onCast, sound });
   handlers.current = { onChange, onRun, onCast, sound };
 
+  const marks = useRef({ error: null, step: null });
+  const applyMarks = () => {
+    const v = view.current;
+    if (!v) return;
+    const ranges = [];
+    const { error, step } = marks.current;
+    const add = (n, cls) => { if (n && n >= 1 && n <= v.state.doc.lines) ranges.push(Decoration.line({ class: cls }).range(v.state.doc.line(n).from)); };
+    add(step, 'at-step-line');
+    if (error !== step) add(error, 'at-error-line');
+    ranges.sort((a, b) => a.from - b.from);
+    v.dispatch({ effects: setMarks.of(Decoration.set(ranges)) });
+  };
+
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
     getValue() { return view.current?.state.doc.toString() ?? ''; },
-    markLine(n) {
-      const v = view.current;
-      if (!v) return;
-      v.dom.querySelectorAll('.at-error-line').forEach((el) => el.classList.remove('at-error-line'));
-      if (!n || n < 1 || n > v.state.doc.lines) return;
-      const line = v.state.doc.line(n);
-      const dom = v.domAtPos(line.from).node;
-      const el = dom.nodeType === 1 ? dom.closest('.cm-line') : dom.parentElement?.closest('.cm-line');
-      el?.classList.add('at-error-line');
-    },
+    markLine(n) { marks.current.error = n || null; applyMarks(); },
+    markStep(n) { marks.current.step = n || null; applyMarks(); },
   }));
 
   useEffect(() => {
@@ -73,11 +97,12 @@ const PyEditor = forwardRef(function PyEditor({ value, onChange, onRun, onCast, 
         indentUnit.of('    '),
         EditorState.tabSize.of(4),
         python(),
-        arcaneTheme,
-        syntaxHighlighting(arcaneHighlight),
+        inkTheme,
+        syntaxHighlighting(inkHighlight),
+        marksField,
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
-            u.view.dom.querySelectorAll('.at-error-line').forEach((el) => el.classList.remove('at-error-line'));
+            marks.current = { error: null, step: null };
             handlers.current.onChange?.(u.state.doc.toString());
             if (handlers.current.sound) sfx.key();
           }

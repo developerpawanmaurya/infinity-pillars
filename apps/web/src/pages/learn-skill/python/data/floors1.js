@@ -9,7 +9,7 @@
 
 export const FLOORS_A = [
   {
-    id: 'f1', n: 1, name: 'The Cellar', subtitle: 'First sparks', color: '#FFB347',
+    id: 'f1', n: 1, name: 'The Cellar', subtitle: 'First sparks', color: '#C98A2B',
     topic: 'print, variables, numbers and strings',
     intro: 'The Archmage is gone and the Hush has put out every light in the tower. Down here, among the barrels, we start with the smallest spell there is: making the tower speak.',
     trials: [
@@ -130,7 +130,7 @@ export const FLOORS_A = [
   },
 
   {
-    id: 'f2', n: 2, name: 'The Herb Garden', subtitle: 'Choices', color: '#7BE495',
+    id: 'f2', n: 2, name: 'The Herb Garden', subtitle: 'Choices', color: '#6B8E3A',
     topic: 'booleans, comparisons, if / elif / else',
     intro: 'The garden only grows for those who choose well. Every plant here wants a decision: water it or not, pick it now or later.',
     trials: [
@@ -260,7 +260,7 @@ export const FLOORS_A = [
   },
 
   {
-    id: 'f3', n: 3, name: 'The Clockwork Stair', subtitle: 'Loops', color: '#5DD6E8',
+    id: 'f3', n: 3, name: 'The Clockwork Stair', subtitle: 'Loops', color: '#3F8A7A',
     topic: 'for, range, while, break and continue',
     intro: 'A thousand brass steps, and the gears only turn if you repeat yourself exactly. Loops are how a spell does something many times without you writing it many times.',
     trials: [
@@ -386,7 +386,7 @@ export const FLOORS_A = [
   },
 
   {
-    id: 'f4', n: 4, name: 'The Library', subtitle: 'Lists and tuples', color: '#C9A0FF',
+    id: 'f4', n: 4, name: 'The Library', subtitle: 'Lists and tuples', color: '#34558F',
     topic: 'lists, indexing, slicing, sorting, tuples',
     intro: 'Shelves that go up into the dark. A list keeps things in order, and the Library is all about order.',
     trials: [
@@ -509,7 +509,7 @@ export const FLOORS_A = [
   },
 
   {
-    id: 'f5', n: 5, name: 'The Recipe Vault', subtitle: 'Dictionaries and sets', color: '#FF7AA8',
+    id: 'f5', n: 5, name: 'The Recipe Vault', subtitle: 'Dictionaries and sets', color: '#B4505F',
     topic: 'dict, .get(), .items(), counting, sets',
     intro: "The Archmage's recipes are locked away by name. Look a recipe up by its name and you get exactly what it needs. That's a dictionary.",
     trials: [

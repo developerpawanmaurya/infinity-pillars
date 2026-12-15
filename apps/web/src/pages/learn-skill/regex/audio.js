@@ -52,6 +52,9 @@ function noise({ dur = 0.05, vol = 0.12, at = 0, hp = 1800 }) {
 }
 
 export const sfx = {
+  clack: () => { noise({ dur: 0.03, vol: 0.09, hp: 2600 }); tone({ freq: 2400, type: 'square', dur: 0.025, vol: 0.012 }); },
+  pop: () => { noise({ dur: 0.02, vol: 0.05, hp: 3800 }); tone({ freq: 520, type: 'triangle', dur: 0.05, vol: 0.03, slide: -200 }); },
+  press: () => { tone({ freq: 140, type: 'triangle', dur: 0.18, vol: 0.09, slide: -60, at: 0.2 }); noise({ dur: 0.12, vol: 0.12, hp: 600, at: 0.2 }); noise({ dur: 0.2, vol: 0.03, hp: 3000 }); },
   key: () => noise({ dur: 0.015, vol: 0.025, hp: 4200 }),
   blip: (i = 0) => tone({ freq: 880 + i * 110, type: 'square', dur: 0.05, vol: 0.025 }),
   lock: () => { tone({ freq: 1320, type: 'square', dur: 0.06, vol: 0.03 }); tone({ freq: 1760, type: 'square', dur: 0.08, vol: 0.03, at: 0.07 }); },
