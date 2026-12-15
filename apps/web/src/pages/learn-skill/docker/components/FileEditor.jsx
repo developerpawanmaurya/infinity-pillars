@@ -55,14 +55,14 @@ const yamlMode = StreamLanguage.define({
 });
 
 const theme = EditorView.theme({
-  '&': { color: '#E6EEF5', backgroundColor: 'transparent', fontSize: '14px', height: '100%' },
-  '.cm-scroller': { fontFamily: '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.65' },
-  '.cm-content': { caretColor: '#FFB547', padding: '12px 0' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#FFB547', borderLeftWidth: '2px' },
+  '&': { color: '#E9E2CC', backgroundColor: 'transparent', fontSize: '14px', height: '100%' },
+  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: '1.65' },
+  '.cm-content': { caretColor: '#F5C062', padding: '12px 0' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#F5C062', borderLeftWidth: '2px' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(255, 181, 71, 0.22) !important' },
   '.cm-gutters': { backgroundColor: 'transparent', color: '#4E6478', border: 'none' },
   '.cm-activeLine': { backgroundColor: 'rgba(94, 200, 242, 0.06)' },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#FFB547' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#F5C062' },
   '.cm-tooltip': { backgroundColor: '#0F1E2C', border: '1px solid #24405A', color: '#E6EEF5' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#1D63ED', color: '#fff' },
   '.cm-matchingBracket': { backgroundColor: 'rgba(94, 200, 242, 0.22)', outline: 'none' },
@@ -71,10 +71,10 @@ const theme = EditorView.theme({
 }, { dark: true });
 
 const highlight = HighlightStyle.define([
-  { tag: t.keyword, color: '#FFB547', fontWeight: '700' },
-  { tag: t.propertyName, color: '#5EC8F2' },
+  { tag: t.keyword, color: '#F5C062', fontWeight: '700' },
+  { tag: t.propertyName, color: '#8CC7D6' },
   { tag: t.attributeName, color: '#C3A6FF' },
-  { tag: t.string, color: '#B7E4A1' },
+  { tag: t.string, color: '#9BD3A3' },
   { tag: t.number, color: '#FF9E64' },
   { tag: t.atom, color: '#FF9E64' },
   { tag: t.comment, color: '#5A7389', fontStyle: 'italic' },
@@ -82,7 +82,7 @@ const highlight = HighlightStyle.define([
   { tag: t.operator, color: '#F28FAD' },
   { tag: t.punctuation, color: '#7F98AD' },
   { tag: t.meta, color: '#F28FAD', fontWeight: '700' },
-  { tag: t.invalid, color: '#E5534B', textDecoration: 'underline wavy #E5534B' },
+  { tag: t.invalid, color: '#FF8A73', textDecoration: 'underline wavy #E5534B' },
 ]);
 
 export const modeFor = (name) => (/dockerfile/i.test(name) ? 'dockerfile' : /\.ya?ml$/.test(name) ? 'yaml' : 'text');

@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Volume2, VolumeX, Trash2, Award, Settings, Anchor, Flame, ShoppingCart, Map } from 'lucide-react';
+import { X, Volume2, VolumeX, Trash2, Award, Settings, Flame, ShoppingCart, Map } from 'lucide-react';
 import { BADGES, RANKS, rankFor, UPGRADES } from '../state/progress.js';
 import { sfx } from '../audio.js';
-import { Captain, Stars, CountUp } from './Bits.jsx';
+import { Captain, Stars, CountUp, Box, INK, PAPER, C } from './Bits.jsx';
 import { PIERS } from '../data/levels.js';
 
 export function Hud({ progress, onMap, onBadges, onSettings, onShop, totalStars, maxStars, screen }) {
   const r = rankFor(progress.xp);
   return (
     <header className="hb-hud">
-      <button type="button" className="hb-logo" onClick={onMap} aria-label="Port map"><span className="hb-logo-mark"><Anchor size={18} /></span><span>Harbor <em>Command</em></span></button>
+      <button type="button" className="hb-logo" onClick={onMap} aria-label="Port map">
+        <svg className="hb-logo-mark" viewBox="0 0 64 34" aria-hidden="true"><rect x="2" y="4" width="60" height="28" fill={C.red} stroke={INK} strokeWidth="3" />{[14, 24, 34, 44].map((x) => <line key={x} x1={x} y1="8" x2={x} y2="28" stroke={INK} strokeOpacity=".35" strokeWidth="2" />)}<line x1="54" y1="8" x2="54" y2="28" stroke={INK} strokeWidth="2.4" /><text x="8" y="24" className="hb-logo-hc">HC</text></svg>
+        <span className="hb-logo-text">Harbor<em>Command</em></span>
+      </button>
       <div className="hb-hud-stats">
         <div className="hb-hud-rank" title={r.next ? `${(r.next.xp - progress.xp).toLocaleString()} XP to ${r.next.name}` : 'Top rank'}>
           <div>{r.rank.name}</div>
@@ -38,6 +41,45 @@ const INTRO = [
   'Every command you type is real Docker and Kubernetes syntax, running in a simulated port right here in your browser.',
 ];
 
+function Poster() {
+  return (
+    <svg className="hb-poster" viewBox="0 0 400 520" aria-hidden="true">
+      <defs><linearGradient id="hbp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F7EBD3" /><stop offset="1" stopColor={C.dusk} /></linearGradient></defs>
+      <rect width="400" height="520" fill="url(#hbp-sky)" />
+      <circle cx="290" cy="150" r="78" fill="#F4B26A" />
+      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x="212" y={110 + i * 18} width="156" height="6" fill="#F7EBD3" opacity={0.35 + i * 0.1} />)}
+      <path d="M0 300 l50 -14 l40 8 l60 -24 l50 18 l70 -10 l50 8 l80 -16 V330 H0z" fill="#D8B48A" />
+      <rect y="320" width="400" height="200" fill={C.sea} />
+      <g className="hb-swell" stroke={C.foam} strokeOpacity=".5" strokeWidth="2.5" fill="none">{[0, 1, 2, 3].map((r) => <path key={r} d={Array.from({ length: 6 }, (_, i) => `M${i * 80 + (r % 2) * 40} ${350 + r * 40} q12 -6 24 0`).join(' ')} />)}</g>
+      {/* crane */}
+      <g stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <path d="M40 400 L60 60 H74 L66 400z" fill={C.red} />
+        <rect x="20" y="52" width="260" height="18" fill={C.red} />
+        <path d={Array.from({ length: 13 }, (_, i) => `M${22 + i * 20} 68 l10 -14 l10 14`).join(' ')} fill="none" strokeWidth="1.6" />
+        <rect x="76" y="20" width="58" height="34" fill={C.mustard} />
+        <line x1="200" y1="70" x2="200" y2="190" strokeWidth="2.4" />
+        <rect x="170" y="190" width="60" height="7" fill={INK} />
+      </g>
+      <g className="hb-swing"><Box x={150} y={200} w={100} h={46} color={C.blue} label="NGINX" /></g>
+      {/* ship */}
+      <g className="hb-bob">
+        <path d="M100 360 H390 L366 410 H128z" fill={C.blue} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M110 384 H382 L366 410 H128z" fill={C.red} />
+        <Box x={130} y={322} w={62} h={38} color={C.mustard} />
+        <Box x={194} y={322} w={62} h={38} color={C.green} />
+        <Box x={258} y={322} w={62} h={38} color={C.lilac} />
+        <Box x={162} y={284} w={62} h={38} color={C.rust} />
+        <rect x="330" y="300" width="40" height="60" fill={PAPER} stroke={INK} strokeWidth="3" />
+        <rect x="346" y="270" width="16" height="30" fill={C.red} stroke={INK} strokeWidth="3" />
+        <text x="148" y="402" className="hb-poster-hull">MERIDIAN STAR</text>
+      </g>
+      <rect x="0" y="440" width="400" height="80" fill={INK} />
+      <text x="200" y="478" textAnchor="middle" className="hb-poster-title">HARBOR COMMAND</text>
+      <text x="200" y="503" textAnchor="middle" className="hb-poster-sub">DOCKER · KUBERNETES · 40 CONTRACTS</text>
+    </svg>
+  );
+}
+
 export function Intro({ progress, onStart }) {
   const [name, setName] = useState(progress.captain || '');
   const [step, setStep] = useState(0);
@@ -49,21 +91,22 @@ export function Intro({ progress, onStart }) {
   const ready = step >= INTRO.length - 1;
   return (
     <div className="hb-intro">
-      <motion.div className="hb-intro-card" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-        <Captain size={84} />
-        <div className="hb-kicker">Port Meridian · Dock 1</div>
-        <h1>Harbor Command</h1>
+      <motion.div className="hb-intro-poster" initial={{ opacity: 0, rotate: -4, y: 30 }} animate={{ opacity: 1, rotate: -2, y: 0 }} transition={{ duration: 0.8 }}><Poster /></motion.div>
+      <motion.div className="hb-intro-card" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}>
+        <div className="hb-intro-head"><Captain size={64} /><div><div className="hb-kicker">A letter from the harbour master</div><h1>Welcome aboard.</h1></div></div>
         <div className="hb-intro-lines" onClick={() => setStep(INTRO.length - 1)}>
-          {INTRO.slice(0, step + 1).map((l, i) => <motion.p key={l} initial={{ opacity: 0, y: 8 }} animate={{ opacity: i === step ? 1 : 0.55, y: 0 }}>{l}</motion.p>)}
+          {INTRO.slice(0, step + 1).map((l, i) => <motion.p key={l} initial={{ opacity: 0, y: 8 }} animate={{ opacity: i === step ? 1 : 0.7, y: 0 }}>{l}</motion.p>)}
         </div>
         {ready && (
           <motion.form className="hb-intro-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={(e) => { e.preventDefault(); onStart(name.trim() || 'Deckhand'); }}>
-            <label htmlFor="hb-name">What does the crew call you?</label>
-            <input id="hb-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Deckhand" autoFocus />
-            <button type="submit" className="hb-btn hb-btn--go">Take the helm</button>
+            <label htmlFor="hb-name">Sign the crew register</label>
+            <div className="hb-intro-sign">
+              <input id="hb-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Your name" autoFocus />
+              <button type="submit" className="hb-btn hb-btn--go">Take the helm</button>
+            </div>
           </motion.form>
         )}
-        {!ready && <button type="button" className="hb-link" onClick={() => setStep(INTRO.length - 1)}>skip</button>}
+        {!ready && <button type="button" className="hb-link" onClick={() => setStep(INTRO.length - 1)}>skip the letter</button>}
       </motion.div>
     </div>
   );
@@ -156,15 +199,23 @@ export function DeliveredScene({ reward, level, pier, hasNext, onNext, onMap, on
   return (
     <motion.div className="hb-modal-bg hb-deliv-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="hb-deliv" initial={{ scale: 0.9, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} style={{ '--pc': pier.color }}>
-        <svg className="hb-deliv-ship" viewBox="0 0 320 120" aria-hidden="true">
-          <motion.g initial={{ x: motionOn ? -340 : 0 }} animate={{ x: 0 }} transition={{ duration: 1.6, ease: 'easeOut' }}>
-            {['#F2B134', '#E5534B', '#3FB950', '#5EC8F2', '#B48EAD', '#E58E26', '#22B5A3', '#8E7CC3'].map((c, i) => <rect key={c} x={50 + (i % 4) * 44} y={44 - Math.floor(i / 4) * 22} width="40" height="19" rx="2" fill={c} />)}
-            <path d="M20 66 h280 l-24 34 h-232 z" fill="#14324A" stroke="#5EC8F2" />
-            <rect x="256" y="30" width="30" height="36" fill="#E6EEF5" /><rect x="262" y="36" width="18" height="8" fill="#1D63ED" />
+        <svg className="hb-deliv-ship" viewBox="0 0 480 150" aria-hidden="true">
+          <rect width="480" height="150" fill={C.dusk} />
+          <circle cx="380" cy="60" r="36" fill="#F4B26A" />
+          <rect y="104" width="480" height="46" fill={C.sea} />
+          <motion.g initial={{ x: motionOn ? -60 : 120 }} animate={{ x: motionOn ? [-60, 120, 120] : 120 }} transition={{ duration: 2.2, times: [0, 0.7, 1], ease: 'easeOut' }}>
+            <g className="hb-bob">
+              {[C.mustard, C.red, C.green, C.blue, C.lilac, C.rust].map((c, i) => <rect key={c} x={36 + (i % 3) * 52} y={64 - Math.floor(i / 3) * 24} width="50" height="22" fill={c} stroke={INK} strokeWidth="2.5" />)}
+              <path d="M10 86 H250 L230 118 H32z" fill={C.blue} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+              <path d="M20 104 H242 L230 118 H32z" fill={C.red} />
+              <rect x="200" y="46" width="34" height="40" fill={PAPER} stroke={INK} strokeWidth="2.5" />
+              <rect x="210" y="24" width="14" height="22" fill={C.red} stroke={INK} strokeWidth="2.5" />
+            </g>
           </motion.g>
-          <path d="M0 108 q40 -10 80 0 t80 0 t80 0 t80 0 v12 h-320 z" fill="#0B2236" opacity="0.8" />
+          <path d="M0 120 q30 -8 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" stroke={C.foam} strokeWidth="2.5" fill="none" opacity=".6" />
         </svg>
-        <div className="hb-kicker">Contract delivered</div>
+        <motion.div className="hb-deliv-stamp" initial={motionOn ? { scale: 2.6, opacity: 0, rotate: -24 } : false} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 0.9, type: 'spring', stiffness: 400, damping: 18 }}>Delivered</motion.div>
+        <div className="hb-kicker">Bill of lading · {level.id} · {pier.name}</div>
         <h2>{level.title}</h2>
         <Stars n={reward.stars} size={34} animate />
         <div className="hb-reward">
