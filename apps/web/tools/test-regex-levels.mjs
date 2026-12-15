@@ -6,6 +6,8 @@
 import { ALL_LEVELS, OPS } from '../src/pages/learn-skill/regex/data/ops.js';
 import { judge, compile } from '../src/pages/learn-skill/regex/engine/judge.js';
 import { tokenize } from '../src/pages/learn-skill/regex/engine/explain.js';
+import { splitPattern, splitReplacement } from '../src/pages/learn-skill/regex/engine/tiles.js';
+import { kitFor, solutionTiles } from '../src/pages/learn-skill/regex/data/kits.js';
 
 const args = process.argv.slice(2);
 const verbose = args.includes('--verbose');
@@ -38,6 +40,20 @@ for (const l of ALL_LEVELS) {
   const toks = tokenize(l.solution.pattern);
   if (toks.map((x) => x.text).join('') !== l.solution.pattern) problems.push('tokenizer does not round-trip');
   if (toks.some((x) => x.kind === 'error')) problems.push(`tokenizer error token in solution: ${toks.filter((x) => x.kind === 'error').map((x) => x.desc).join('; ')}`);
+  // The type case must hold every slug the reference solution needs.
+  const sol = solutionTiles(l);
+  if (sol.join('') !== l.solution.pattern) problems.push('kit tiles do not spell the solution');
+  if (splitPattern(l.solution.pattern).join('') !== l.solution.pattern) problems.push('slug cutter does not round-trip');
+  const kit = kitFor(l);
+  const need = (list, have) => { const m = {}; for (const t of list) m[t] = (m[t] || 0) + 1; return Object.entries(m).filter(([t, n]) => (have.find((x) => x.text === t)?.n || 0) < n).map(([t]) => t); };
+  const short = need(sol, kit.pattern);
+  if (short.length) problems.push(`type case lacks ${short.join(' ')}`);
+  if (l.mode === 'replace') {
+    const rs = splitReplacement(l.solution.replace);
+    if (rs.join('') !== l.solution.replace) problems.push('replacement cutter does not round-trip');
+    const rshort = need(rs, kit.replace);
+    if (rshort.length) problems.push(`print case lacks ${rshort.join(' ')}`);
+  }
   if (problems.length) failed += 1;
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${l.id.padEnd(5)} ${l.title.padEnd(22)} ${l.mode.padEnd(8)} len ${String(l.solution.pattern.length).padStart(2)}/${String(l.par).padEnd(3)} ${ms}ms ${problems.join(' | ')}`);
   if (verbose) for (const x of toks) console.log(`        ${x.text.padEnd(14)} ${x.kind.padEnd(8)} ${x.desc}`);

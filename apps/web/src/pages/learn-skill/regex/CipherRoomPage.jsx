@@ -5,10 +5,10 @@ import { AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { OPS, ALL_LEVELS, LEVEL_BY_ID, OP_BY_ID } from './data/ops.js';
 import { useProgress, levelOpen, opOpen, opClosed } from './state/progress.js';
-import { setSoundEnabled } from './audio.js';
-import { DataRain } from './components/Bits.jsx';
-import { RadarMap, OpPanel } from './components/Radar.jsx';
-import Console from './components/Console.jsx';
+import { setSoundEnabled, sfx } from './audio.js';
+import { Riso } from './components/Bits.jsx';
+import { Cabinet, DrawerCards } from './components/Cabinet.jsx';
+import Desk from './components/Desk.jsx';
 import { Hud, Intro, Codebook, Lab, DecryptedScene, BadgesModal, SettingsModal, Toasts } from './components/Panels.jsx';
 import './cipher.css';
 
@@ -65,16 +65,14 @@ export default function CipherRoomPage() {
   return (
     <div className={`cr-root${motionOn ? '' : ' no-motion'}`}>
       <Helmet>
-        <title>Cipher Room: learn regex by breaking codes | Infinity Pillars</title>
-        <meta name="description" content="A spy game that teaches regular expressions. Crack 48 intercepted messages with real patterns, from your first literal to lookbehinds, backreferences and named groups." />
+        <title>Cipher Room: learn regex by setting it in metal type | Infinity Pillars</title>
+        <meta name="description" content="A hands-on spy game that teaches regular expressions. Set patterns by hand from a drawer of metal type and sort, ink and rewrite 48 intercepted telegrams, from your first literal to lookbehinds and backreferences." />
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/regex" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,600;1,9..144,900&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </Helmet>
-      <DataRain on={motionOn} />
-      <div className="cr-scanlines" aria-hidden="true" />
-      <div className="cr-vignette" aria-hidden="true" />
+      <div className="cr-grain" aria-hidden="true" />
 
       {screen === 'intro' ? (
         <>
@@ -99,30 +97,30 @@ export default function CipherRoomPage() {
               <div className="cr-radar-screen">
                 <div className="cr-radar-head">
                   <div>
-                    <div className="cr-kicker">Station Nine · {closedCount} of {OPS.length} operations closed</div>
-                    <h1 className="cr-page-title">Agent {progress.codename || 'NIGHTJAR'}</h1>
-                    <p className="cr-dim">Each operation teaches part of the regex language. Crack its intercepts and the final one opens the next city on the radar.</p>
+                    <div className="cr-kicker">Station Nine · {closedCount} of {OPS.length} drawers closed</div>
+                    <h1 className="cr-page-title"><Riso off={0.7}>Agent {progress.codename || 'NIGHTJAR'}</Riso></h1>
+                    <p className="cr-lede">Every drawer teaches part of the regex language. Pick a card, set the pattern in type, pull the press. Crack the last card in a drawer to break the seal on the next one.</p>
                   </div>
                   <Link to="/learn-skill" className="cr-back inline"><ArrowLeft size={14} /> All skill games</Link>
                 </div>
                 <div className="cr-radar-layout">
-                  <RadarMap
+                  <Cabinet
                     progress={progress}
                     selected={opId}
-                    motionOn={motionOn}
                     onSelect={(id) => {
                       setOpId(id);
+                      if (progress.settings.sound) sfx.pop();
                       if (window.matchMedia('(max-width: 1024px)').matches) {
-                        setTimeout(() => document.querySelector('.cr-op-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+                        setTimeout(() => document.querySelector('.cr-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
                       }
                     }}
                   />
-                  <OpPanel progress={progress} opId={opId} onOpenLevel={openLevel} />
+                  <DrawerCards progress={progress} opId={opId} onOpenLevel={openLevel} />
                 </div>
               </div>
             )}
             {screen === 'level' && level && (
-              <Console
+              <Desk
                 key={`${level.id}-${attempt}`}
                 level={level}
                 op={op}

@@ -1,45 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Star } from 'lucide-react';
-import { groupHue, tokenize } from '../engine/explain.js';
-
-// ── Background: drifting hex digits and faint grid, on a canvas ──
-export function DataRain({ on = true }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    let w = 0; let h = 0; let raf = 0;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const resize = () => {
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-    const glyphs = '0123456789ABCDEF.*+?^$[]()|\\';
-    const cols = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.0006 + Math.random() * 0.0016, a: 0.05 + Math.random() * 0.12, c: glyphs[Math.floor(Math.random() * glyphs.length)], t: 0 }));
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.font = '13px "JetBrains Mono", monospace';
-      for (const d of cols) {
-        d.y += d.v;
-        d.t += 1;
-        if (d.t % 24 === 0) d.c = glyphs[Math.floor(Math.random() * glyphs.length)];
-        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
-        for (let k = 0; k < 6; k += 1) {
-          ctx.fillStyle = `rgba(57, 255, 136, ${d.a * (1 - k / 6)})`;
-          ctx.fillText(k === 0 ? d.c : glyphs[(k * 7 + Math.floor(d.y * 100)) % glyphs.length], d.x * w, (d.y * h) - k * 15);
-        }
-      }
-      if (on) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [on]);
-  return <canvas ref={ref} className="cr-rain" aria-hidden="true" />;
-}
+import React, { useEffect, useMemo, useState } from 'react';
+import { groupHue } from '../engine/explain.js';
+import { splitPattern, tileKind, describeTile, face } from '../engine/tiles.js';
+import { PLATE_LABEL } from '../data/kits.js';
 
 // ── Typewriter text (click to finish) ──
 export function Typed({ text, speed = 14, className, instant }) {
@@ -58,71 +20,104 @@ export function Typed({ text, speed = 14, className, instant }) {
   return (
     <span className={className} onClick={() => setN(text.length)}>
       {text.slice(0, n)}
-      {n < text.length && <span className="cr-caret">▌</span>}
+      {n < text.length && <span className="cr-caret" />}
     </span>
   );
 }
 
-// ── Scramble-in text: random glyphs settle into the real message ──
-export function Scramble({ text, duration = 1400, instant, className }) {
-  const [out, setOut] = useState(instant ? text : '');
-  useEffect(() => {
-    if (instant) { setOut(text); return undefined; }
-    const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*@$';
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t) => {
-      const k = Math.min(1, (t - t0) / duration);
-      const fixed = Math.floor(k * text.length);
-      let s = '';
-      for (let i = 0; i < text.length; i += 1) {
-        const ch = text[i];
-        if (i < fixed || ch === ' ' || ch === '\n') s += ch;
-        else s += glyphs[Math.floor(Math.random() * glyphs.length)];
-      }
-      setOut(s);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [text, duration, instant]);
-  return <span className={className}>{out}</span>;
+// ── Two-colour print that is slightly off register. `off` 0 = perfectly aligned. ──
+export function Riso({ children, off = 1, as: Tag = 'span', className = '' }) {
+  const d = Math.max(0, Math.min(1, off));
+  return (
+    <Tag className={`cr-riso ${className}`} style={{ '--dx': `${(d * 7).toFixed(2)}px`, '--dy': `${(d * -4).toFixed(2)}px` }}>
+      <span className="cr-riso-b" aria-hidden="true">{children}</span>
+      <span className="cr-riso-r">{children}</span>
+    </Tag>
+  );
 }
 
-// ── Oriole, the handler: a small stylised bird in a radar ring ──
-export function Oriole({ size = 52, mood = 'calm' }) {
+// ── Registration mark, the crosshair printers put in the corners ──
+export function RegMark({ className = '' }) {
   return (
-    <svg className={`cr-oriole cr-oriole--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="30" fill="#07140f" stroke="#39FF88" strokeOpacity="0.5" strokeWidth="1.5" />
-      <circle cx="32" cy="32" r="21" fill="none" stroke="#39FF88" strokeOpacity="0.18" />
-      <path d="M14 38 C 20 26, 34 22, 46 26 L 54 22 L 50 30 C 46 40, 30 46, 14 38 Z" fill="#FFB000" />
-      <path d="M22 36 C 28 30, 38 30, 44 32 C 38 38, 30 40, 22 36 Z" fill="#1a1205" />
-      <circle cx="44" cy="27" r="2" fill="#07140f" />
-      <path d="M50 26 L 58 25 L 51 29 Z" fill="#e0e0e0" />
-      <path d="M16 38 L 8 44 L 18 41 Z" fill="#1a1205" />
+    <svg className={`cr-regmark ${className}`} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M12 0v24M0 12h24" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   );
 }
 
-export function Stars({ n = 0, max = 3, size = 14 }) {
+// ── Oriole, the handler: a two-colour block-print bird ──
+export function Oriole({ size = 52 }) {
   return (
-    <span className="cr-stars" aria-label={`${n} of ${max} stars`}>
-      {Array.from({ length: max }, (_, i) => (
-        <Star key={i} size={size} className={i < n ? 'cr-star on' : 'cr-star'} fill={i < n ? 'currentColor' : 'none'} />
-      ))}
+    <svg className="cr-oriole" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="#F4C23D" />
+      <circle cx="32" cy="32" r="30" fill="none" stroke="#1E1B18" strokeWidth="2" strokeDasharray="2 3" />
+      <g transform="translate(1.5 -1)" opacity="0.9">
+        <path d="M12 40 C 18 27, 33 22, 45 26 L 53 21 L 50 30 C 46 41, 29 47, 12 40 Z" fill="#2D57C8" style={{ mixBlendMode: 'multiply' }} />
+      </g>
+      <path d="M12 40 C 18 27, 33 22, 45 26 L 53 21 L 50 30 C 46 41, 29 47, 12 40 Z" fill="#E2412E" style={{ mixBlendMode: 'multiply' }} />
+      <path d="M20 38 C 27 31, 37 31, 44 33 C 37 40, 28 42, 20 38 Z" fill="#1E1B18" />
+      <circle cx="44" cy="27" r="2.2" fill="#F2EBDC" />
+      <circle cx="44.4" cy="27" r="1" fill="#1E1B18" />
+      <path d="M50 25.5 L 59 25 L 51 29 Z" fill="#1E1B18" />
+      <path d="M14 40 L 5 47 L 17 43 Z" fill="#1E1B18" />
+    </svg>
+  );
+}
+
+// ── Wax seals stand in for stars ──
+export function Seal({ on, size = 22, label }) {
+  return (
+    <svg className={`cr-seal${on ? ' on' : ''}`} width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={label || (on ? 'earned' : 'not earned')}>
+      <path d="M16 1.5 L19 4.5 L23.2 3.6 L24.6 7.6 L28.6 9 L27.7 13.2 L30.5 16 L27.7 18.8 L28.6 23 L24.6 24.4 L23.2 28.4 L19 27.5 L16 30.5 L13 27.5 L8.8 28.4 L7.4 24.4 L3.4 23 L4.3 18.8 L1.5 16 L4.3 13.2 L3.4 9 L7.4 7.6 L8.8 3.6 L13 4.5 Z" />
+      <circle cx="16" cy="16" r="8.5" className="cr-seal-ring" />
+      <path d="M16 10.5 l1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-2-3.5 2 .8-3.9-2.9-2.7 3.9-.5z" className="cr-seal-star" />
+    </svg>
+  );
+}
+
+export function Seals({ n = 0, max = 3, size = 18 }) {
+  return (
+    <span className="cr-seals" aria-label={`${n} of ${max} seals`}>
+      {Array.from({ length: max }, (_, i) => <Seal key={i} on={i < n} size={size} label="" />)}
     </span>
   );
 }
 
-// ── Coloured pattern source, token by token ──
-export function PatternTokens({ pattern }) {
-  const toks = useMemo(() => tokenize(pattern), [pattern]);
-  return toks.map((t, i) => (
-    <span key={i} className={`cr-tk cr-tk--${t.kind}${t.kind === 'group' || (t.kind === 'look') ? ` cr-gh${groupHue(t.group)}` : ''}`}>{t.text}</span>
-  ));
+// ── A slug of metal type: one piece of a pattern ──
+export function Slug({ text, kind, replacement = false, n, onClick, disabled, small, title, className = '', tabIndex, ...rest }) {
+  const k = kind || (PLATE_LABEL[text] ? 'plate' : tileKind(text, replacement));
+  const label = PLATE_LABEL[text] ? <><b>octet</b><i>{PLATE_LABEL[text]}</i></> : face(text);
+  const tip = title || (PLATE_LABEL[text] ? `a cast plate: ${text}, one number from 0 to 255` : describeTile(text, replacement));
+  const Tag = onClick ? 'button' : 'span';
+  return (
+    <Tag
+      type={onClick ? 'button' : undefined}
+      className={`cr-slug k-${k}${small ? ' sm' : ''}${disabled ? ' spent' : ''} ${className}`}
+      onClick={onClick}
+      disabled={onClick ? disabled : undefined}
+      title={tip}
+      aria-label={`${PLATE_LABEL[text] ? 'octet plate' : text === ' ' ? 'space' : text}: ${tip}${n !== undefined ? `, ${n} left` : ''}`}
+      tabIndex={tabIndex}
+      {...rest}
+    >
+      <span className="cr-slug-face">{label}</span>
+      {n !== undefined && <span className="cr-slug-n">{n}</span>}
+    </Tag>
+  );
 }
 
-// ── Text with matches and capture groups highlighted ──
+// A pattern printed as small slugs, for examples and the specimen book.
+export function SlugLine({ pattern, replacement = false, small = true }) {
+  const tiles = useMemo(() => splitPattern(pattern), [pattern]);
+  return (
+    <span className="cr-slugline">
+      {tiles.map((t, i) => <Slug key={i} text={t} replacement={replacement} small={small} />)}
+    </span>
+  );
+}
+
+// ── Text with matches and capture groups inked in ──
 // spans: [{ start, end, groups: [{ n, start, end }] }]
 export function Highlighted({ text, spans = [], className = '', showBreaks = false }) {
   const nodes = useMemo(() => {
@@ -163,50 +158,5 @@ export function Highlighted({ text, spans = [], className = '', showBreaks = fal
   return <span className={`cr-hl ${className}`}>{nodes}</span>;
 }
 
-// Make invisible characters visible in short values (extract chips).
+// Make invisible characters visible in short values (evidence tickets).
 export const visible = (s) => (s === null || s === undefined ? '∅' : s === '' ? '(empty)' : s.replace(/\n/g, '⏎').replace(/ /g, '·'));
-
-// ── Signal waveform: the cleaner your pattern, the cleaner the wave ──
-export function SignalWave({ score = 0, ok = false, error = false, on = true }) {
-  const ref = useRef(null);
-  const state = useRef({ score, ok, error });
-  state.current = { score, ok, error };
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    let raf = 0;
-    let t = 0;
-    let shown = 0;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const draw = () => {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const s = state.current;
-      shown += ((s.error ? 0 : s.score) - shown) * 0.08;
-      t += 0.06;
-      const color = s.error ? '255, 59, 92' : s.ok ? '57, 255, 136' : shown > 0.6 ? '255, 176, 0' : '63, 208, 255';
-      for (let pass = 0; pass < 2; pass += 1) {
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 2) {
-          const u = x / w;
-          const clean = Math.sin(u * 22 + t) * 0.55 + Math.sin(u * 7 - t * 0.6) * 0.25;
-          const noise = (Math.random() * 2 - 1) * (1 - shown) * 1.2;
-          const env = Math.sin(u * Math.PI);
-          const y = h / 2 + (clean * shown + noise) * env * (h * 0.36);
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = pass ? `rgba(${color}, 0.95)` : `rgba(${color}, 0.25)`;
-        ctx.lineWidth = pass ? 1.6 : 5;
-        ctx.stroke();
-      }
-      if (on) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(raf);
-  }, [on]);
-  return <canvas ref={ref} className="cr-wave" aria-hidden="true" />;
-}
