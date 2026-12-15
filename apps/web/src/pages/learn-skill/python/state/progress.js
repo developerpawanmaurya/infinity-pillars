@@ -51,6 +51,8 @@ export const BADGES = [
   { id: 'grand-alchemy', name: 'Philosopher\'s Stone', kind: 'Skill', how: '3 stars on every trial in the tower', xp: 1000, icon: '💎', test: (p) => ALL_TRIALS.every((t) => (p.trials[t.id]?.stars || 0) >= 3) },
   { id: 'quickcast', name: 'Quickcast', kind: 'Skill', how: 'Finish a Grand Work in under 3 minutes', xp: 150, icon: '⚡', test: (p) => !!p.flags.quickcast },
   { id: 'stubborn', name: 'Stubborn as a Golem', kind: 'Skill', how: 'Pass a trial after 5 or more failed casts', xp: 100, icon: '🪨', test: (p) => !!p.flags.stubborn },
+  { id: 'gold-leaf', name: 'Gold Leaf', kind: 'Skill', how: 'Gild 5 trials: pass using no more reagents than the Archmage', xp: 150, icon: '🪙', test: (p) => Object.values(p.trials).filter((t) => t.gilded).length >= 5 },
+  { id: 'illuminated', name: 'Illuminated Manuscript', kind: 'Skill', how: 'Gild 25 trials', xp: 500, icon: '📖', test: (p) => Object.values(p.trials).filter((t) => t.gilded).length >= 25 },
   { id: 'tinkerer', name: 'Tinkerer', kind: 'Skill', how: 'Run 25 experiments in the Scratch Cauldron', xp: 100, icon: '🧪', test: (p) => p.stats.sandbox >= 25 },
   { id: 'streak-3', name: 'Ember', kind: 'Habit', how: '3-day streak', xp: 50, icon: '🔥', test: (p) => p.streak.best >= 3 },
   { id: 'streak-14', name: 'Hearthkeeper', kind: 'Habit', how: '14-day streak', xp: 250, icon: '🏺', test: (p) => p.streak.best >= 14 },
@@ -234,8 +236,9 @@ export function useProgress() {
         };
       });
     },
-    // All checks passed. Returns the reward summary.
-    solveTrial(trialId) {
+    // All checks passed. Returns the reward summary. reagents: how many the
+    // passing spell used; par: the Archmage's count.
+    solveTrial(trialId, { reagents = null, par = null } = {}) {
       const t = TRIAL_BY_ID[trialId];
       const before = ref.current;
       const s = before.active[trialId] || blankSession();
@@ -253,7 +256,9 @@ export function useProgress() {
         const flags = { ...p.flags };
         if (!s.revealed && t.big && elapsed !== null && elapsed < 180) flags.quickcast = true;
         if (!s.revealed && s.casts >= 5) flags.stubborn = true;
-        reward = { trialId, stars, xp, gain, prevStars: prev.stars || 0, elapsed, revealed: s.revealed, hints: s.hints, casts, firstSolve: !prev.solved };
+        const gilded = !s.revealed && reagents !== null && par !== null && reagents <= par;
+        const bestReagents = reagents === null ? prev.bestReagents : Math.min(prev.bestReagents ?? Infinity, reagents);
+        reward = { trialId, reagents, par, gilded, newlyGilded: gilded && !prev.gilded, bestReagents, stars, xp, gain, prevStars: prev.stars || 0, elapsed, revealed: s.revealed, hints: s.hints, casts, firstSolve: !prev.solved };
         const active = { ...p.active };
         delete active[trialId];
         return {
@@ -270,6 +275,8 @@ export function useProgress() {
               noHints: prev.noHints || (!s.revealed && s.hints === 0),
               solvedAt: prev.solvedAt || Date.now(),
               bestTime: elapsed !== null && !s.revealed ? Math.min(prev.bestTime ?? Infinity, elapsed) : prev.bestTime,
+              bestReagents: s.revealed ? prev.bestReagents : bestReagents,
+              gilded: !!(prev.gilded || gilded),
             },
           },
           stats: { ...p.stats, casts: p.stats.casts + 1, firstCast: p.stats.firstCast + (firstCast ? 1 : 0) },

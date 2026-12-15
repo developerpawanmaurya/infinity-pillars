@@ -7,7 +7,7 @@ import { FLOORS, ALL_TRIALS, TRIAL_BY_ID } from './data/floors.js';
 import { useProgress, trialOpen, floorOpen, floorLit } from './state/progress.js';
 import { python } from './engine/client.js';
 import { setSoundEnabled } from './audio.js';
-import { Sky } from './components/Bits.jsx';
+import { Sky, InkDefs } from './components/Bits.jsx';
 import { TowerMap, FloorPanel } from './components/Tower.jsx';
 import Workbench from './components/Workbench.jsx';
 import { Hud, Intro, Grimoire, ScratchCauldron, BrewedScene, BadgesModal, SettingsModal, Toasts } from './components/Panels.jsx';
@@ -72,10 +72,11 @@ export default function AlchemistPage() {
         <link rel="canonical" href="https://infinitypillars.com/learn-skill/python" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
       </Helmet>
+      <InkDefs />
+      <div className="at-paper" aria-hidden="true" />
       <Sky on={motionOn} />
-      <div className="at-aurora" aria-hidden="true" />
 
       {screen === 'intro' ? (
         <>
@@ -100,9 +101,9 @@ export default function AlchemistPage() {
               <div className="at-tower-screen">
                 <div className="at-tower-head">
                   <div>
-                    <div className="at-kicker">The tower of Seraphine Vell · {FLOORS.filter((f) => floorLit(progress, f)).length} of {FLOORS.length} braziers lit</div>
-                    <h1 className="at-page-title">{progress.apprentice ? `Apprentice ${progress.apprentice}` : 'The tower'}</h1>
-                    <p className="at-dim">Each floor teaches a part of Python. Pass its trials, cast its Grand Work, and its brazier lights the way up.</p>
+                    <div className="at-kicker">Folio the first · {FLOORS.filter((f) => floorLit(progress, f)).length} of {FLOORS.length} braziers lit</div>
+                    <h1 className="at-page-title"><span className="at-dropcap">T</span>he notebook of {progress.apprentice ? <em>{progress.apprentice}</em> : 'an apprentice'}</h1>
+                    <p className="at-lede">The Archmage left her tower to you, and the Hush has put out every light. Each floor is a shop of commissions: write the spell, serve the customers, and the brazier catches.</p>
                   </div>
                   <Link to="/learn-skill" className="at-back at-back--inline"><ArrowLeft size={14} /> All skill games</Link>
                 </div>
